@@ -144,11 +144,11 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
           {/* Left Column: Photo Gallery (lg: 7 cols) */}
           <div className="lg:col-span-7 space-y-3">
             {/* Active Big Image */}
-            <div className="relative aspect-[4/3] sm:aspect-[16/10] w-full rounded-2xl overflow-hidden bg-slate-900 group shadow-inner">
+            <div className="relative aspect-[4/3] sm:aspect-[16/10] w-full rounded-2xl overflow-hidden bg-slate-100 dark:bg-slate-800 group shadow-md">
               <img
                 src={images[activePhotoIdx]}
                 alt={`${ad.title} - ${activePhotoIdx + 1}`}
-                className="w-full h-full object-contain"
+                className="w-full h-full object-cover"
                 onError={(e) => {
                   (e.target as HTMLImageElement).src = 'https://images.unsplash.com/photo-1526170375885-4d8ecf77b99f?w=1000&q=80';
                 }}

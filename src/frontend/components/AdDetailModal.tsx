@@ -56,11 +56,11 @@ export const AdDetailModal: React.FC<AdDetailModalProps> = ({ ad, onClose }) => 
           {/* Photos Gallery */}
           <div className="space-y-3">
             {/* Main Active Photo */}
-            <div className="relative aspect-[16/10] sm:aspect-[16/9] w-full rounded-2xl overflow-hidden bg-slate-900 group shadow-inner">
+            <div className="relative aspect-[16/10] sm:aspect-[16/9] w-full rounded-2xl overflow-hidden bg-slate-100 dark:bg-slate-800 group shadow-md">
               <img
                 src={images[activePhotoIdx]}
                 alt={`${ad.title} - ${activePhotoIdx + 1}`}
-                className="w-full h-full object-contain"
+                className="w-full h-full object-cover"
               />
 
               {/* Prev / Next controls */}
