@@ -2424,19 +2424,13 @@ export function initBot(token: string, channelPublisher: ChannelPublisher, webAp
     const settings = db.getSettings();
     const isAdmin = settings.adminIds && (settings.adminIds.includes(userId) || settings.adminIds.map(String).includes(String(userId)));
 
-    // ADMIN (YARATUVCHI) UCHUN TANLOV:
-    if (isAdmin && !ctx.session.adminTestingAsUser) {
-      const kb = new InlineKeyboard()
-        .text('🚀 Bepul chiqarish (Admin)', 'admin_publish_free').row()
-        .text('💳 Foydalanuvchidek toʻlov/doʻst tizimini sinash', 'admin_test_pay_gate');
-
+    // ADMIN (YARATUVCHI) UCHUN CHEKSIZ VA BEPUL REJIM:
+    if (isAdmin) {
       await ctx.reply(
-        `👑 <b>Siz Admingiz (Yaratuvchisiz):</b>\n\n` +
-        `Eʼloningizni qanday chiqarmoqchisiz?\n\n` +
-        `• <b>🚀 Bepul chiqarish:</b> Toʻlovsiz va doʻst taklifisiz darhol kanal hamda saytga joylanadi.\n` +
-        `• <b>💳 Toʻlov tizimini sinash:</b> Oddiy foydalanuvchilar koʻradigan karta, toʻlov va doʻst taklif qilish oynasini toʻliq sinab koʻrasiz.`,
-        { parse_mode: 'HTML', reply_markup: kb }
+        `👑 <b>Admin (Yaratuvchi) rejimi:</b> Eʼloningiz hech qanday toʻlov va obuna cheklovisiz toʻgʻridan-toʻgʻri kanal hamda saytga chiqarilmoqda... 🚀`,
+        { parse_mode: 'HTML' }
       );
+      await executePublishAd(ctx);
       return;
     }
 
@@ -2492,8 +2486,23 @@ export function initBot(token: string, channelPublisher: ChannelPublisher, webAp
       return;
     }
 
-    // 4. Smart Monetization Mode: Har bir eʼlon uchun doʻst taklifi yoki toʻlov shart!
+    // 4. Smart Monetization Mode: 1-eʼlon MUTLAQO BEPUL, 2-eʼlondan boshlab DOʻST yoki TOʻLOV!
     if (settings.monetizationMode === 'smart_monetization') {
+      const userAdsCount = db.getUserAdsCount(userId);
+
+      // 1-chi eʼlon MUTLAQO BEPUL (Sovgʻa sifatida darhol kanal va saytga chiqadi):
+      if (userAdsCount === 0) {
+        await ctx.reply(
+          `🎁 <b>TABRIKLAYMIZ! Sizning 1-eʼloningiz 100% BEPUL!</b>\n\n` +
+          `«Sot va Top» loyihasining sovgʻasi sifatida birinchi eʼloningiz toʻlovsiz va hech qanday cheklovlarsiz kanal hamda saytga joylanmoqda... 🚀\n\n` +
+          `<i>(Eslatma: Keyingi eʼlonlaringiz uchun doʻstlaringizni taklif qilishingiz yoki toʻlov qilishingiz kerak boʻladi).</i>`,
+          { parse_mode: 'HTML' }
+        );
+        await executePublishAd(ctx);
+        return;
+      }
+
+      // 2-eʼlon va undan keyingilari: DOʻSTLAR YETARLIMI?
       const availableRefs = db.getAvailableReferrals(userId);
       const refReward = settings.referralReward || 2000;
       const requiredRefs = Math.max(1, Math.ceil(settings.adPrice / refReward));
@@ -2507,14 +2516,14 @@ export function initBot(token: string, channelPublisher: ChannelPublisher, webAp
 
         await ctx.reply(
           `🎉 <b>Sizda bepul eʼlon berish uchun yetarli doʻstlar bor!</b>\n\n` +
-          `• Siz taklif qilgan faol doʻstlar: <b>${availableRefs} ta</b>\n` +
+          `• Faol doʻstlaringiz: <b>${availableRefs} ta</b>\n` +
           `• Ushbu eʼlon uchun sarflanadi: <b>${requiredRefs} ta doʻst</b>\n\n` +
           `Quyidagi usullardan birini tanlang:`,
           { parse_mode: 'HTML', reply_markup: kb }
         );
         return;
       } else {
-        // Not enough referrals yet: save ad as pending!
+        // Not enough referrals yet: EʼLON KUTISH REJIMIGA TUSHADI!
         const pendingAd = savePendingAd(ctx);
         const needed = requiredRefs - availableRefs;
         const botInfo = await ctx.api.getMe();
@@ -2530,8 +2539,8 @@ export function initBot(token: string, channelPublisher: ChannelPublisher, webAp
           .text('📋 Eʼlonlarim boʻlimi', 'my_ads_menu');
 
         await ctx.reply(
-          `🔒 <b>EʼLONINGIZ SAQLANDI (Faollashtirish talab etiladi)</b>\n\n` +
-          `<i>Eʼloningiz «📋 Eʼlonlarim» -> «⏳ Kutilayotgan eʼlonlarim» boʻlimiga saqlandi. Uni kanal va saytga chiqarish uchun 2 ta yoʻl bor:</i>\n\n` +
+          `🔒 <b>Ushbu eʼloningiz pullik (Sizning ${userAdsCount + 1}-eʼloningiz)</b>\n\n` +
+          `<i>Eʼloningiz «📋 Eʼlonlarim» -> «⏳ Kutilayotgan eʼlonlarim» boʻlimida <b>kutish rejimiga olindi</b>. Uni kanal va saytga chiqarish uchun 2 ta yoʻl mavjud:</i>\n\n` +
           `1️⃣ <b>Doʻstlarni taklif qilish (MUTLAQO BEPUL):</b>\n` +
           `Quyidagi havola orqali <b>${requiredRefs} ta doʻstingizni</b> botga taklif qiling va eʼloningizni bepulga joylashtiring!\n` +
           `• Taklif qilingan doʻstlar: <b>${availableRefs} / ${requiredRefs} ta</b>\n` +
@@ -2550,73 +2559,6 @@ export function initBot(token: string, channelPublisher: ChannelPublisher, webAp
 
     // Default fallback
     await executePublishAd(ctx);
-  });
-
-  // Admin Instant Free Publish
-  bot.callbackQuery('admin_publish_free', async (ctx) => {
-    await ctx.answerCallbackQuery();
-    ctx.session.adminTestingAsUser = false;
-    await ctx.reply(`👑 <b>Admin eʼloni:</b> Darhol kanal hamda saytga chiqarilmoqda... 🚀`, { parse_mode: 'HTML' });
-    await executePublishAd(ctx);
-  });
-
-  // Admin Test Monetization / Payment Gate like a regular user
-  bot.callbackQuery('admin_test_pay_gate', async (ctx) => {
-    await ctx.answerCallbackQuery();
-    ctx.session.adminTestingAsUser = true;
-
-    const settings = db.getSettings();
-    const userId = ctx.from?.id;
-    if (!userId) return;
-
-    const availableRefs = db.getAvailableReferrals(userId);
-    const refReward = settings.referralReward || 2000;
-    const requiredRefs = Math.max(1, Math.ceil(settings.adPrice / refReward));
-
-    if (availableRefs >= requiredRefs) {
-      const kb = new InlineKeyboard()
-        .text(`🎁 Bepul chiqarish (${requiredRefs} ta doʻst sarflash)`, 'publish_with_refs').row()
-        .text(`💳 Karta orqali toʻlash (${settings.adPrice.toLocaleString('uz-UZ')} soʻm)`, 'publish_show_card').row()
-        .text('❌ Bekor qilish', 'publish_cancel');
-
-      await ctx.reply(
-        `🎉 <b>Sizda bepul eʼlon berish uchun yetarli doʻstlar bor!</b>\n\n` +
-        `• Faol doʻstlar: <b>${availableRefs} ta</b>\n` +
-        `• Kerak boʻladi: <b>${requiredRefs} ta doʻst</b>\n\n` +
-        `Quyidagi usullardan birini tanlang:`,
-        { parse_mode: 'HTML', reply_markup: kb }
-      );
-    } else {
-      const pendingAd = savePendingAd(ctx);
-      const needed = requiredRefs - availableRefs;
-      const botInfo = await ctx.api.getMe();
-      const refLink = `https://t.me/${botInfo.username}?start=ref_${userId}`;
-      const shareText = encodeURIComponent(`Assalomu alaykum! Oʻzbekistondagi eng yaxshi savdo boti «Sot va Top» ga kiring:\n${refLink}`);
-
-      const cardNum = settings.cardNumber || settings.paymentDetails;
-      const cardHolder = settings.cardHolderName ? `\n• Karta egasi: <b>${escapeHtml(settings.cardHolderName)}</b>` : '';
-
-      const kb = new InlineKeyboard()
-        .url('👥 Doʻstlarni taklif qilish (Ulashish)', `https://t.me/share/url?url=${refLink}&text=${shareText}`).row()
-        .text(`💳 Toʻlov qilish (${settings.adPrice.toLocaleString('uz-UZ')} soʻm)`, `start_pay_${pendingAd.id}`).row()
-        .text('📋 Eʼlonlarim boʻlimi', 'my_ads_menu');
-
-      await ctx.reply(
-        `🔒 <b>EʼLONINGIZ SAQLANDI (Faollashtirish talab etiladi)</b>\n\n` +
-        `<i>Eʼloningiz «📋 Eʼlonlarim» -> «⏳ Kutilayotgan eʼlonlarim» boʻlimiga saqlandi. Uni kanal va saytga chiqarish uchun 2 ta yoʻl bor:</i>\n\n` +
-        `1️⃣ <b>Doʻstlarni taklif qilish (MUTLAQO BEPUL):</b>\n` +
-        `Quyidagi havola orqali <b>${requiredRefs} ta doʻstingizni</b> botga taklif qiling va eʼloningizni bepulga joylashtiring!\n` +
-        `• Taklif qilingan doʻstlar: <b>${availableRefs} / ${requiredRefs} ta</b>\n` +
-        `• Yana kerak: <b>${needed} ta doʻst</b>\n` +
-        `🔗 Taklif havolangiz:\n<code>${refLink}</code>\n\n` +
-        `2️⃣ <b>Toʻlov orqali chiqarish:</b>\n` +
-        `• Eʼlon narxi: <b>${settings.adPrice.toLocaleString('uz-UZ')} soʻm</b>\n` +
-        `• Karta raqami: <code>${escapeHtml(cardNum)}</code>` +
-        `${cardHolder}\n\n` +
-        `<i>Doʻst taklif qilmasdan toʻlov qilib chiqarish uchun «💳 Toʻlov qilish» tugmasini bosing va chek rasmini yuboring:</i>`,
-        { parse_mode: 'HTML', reply_markup: kb }
-      );
-    }
   });
 
   // Spend referrals to publish ad for free
