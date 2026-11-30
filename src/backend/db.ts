@@ -377,7 +377,11 @@ class Database {
 
   public getUserAdsCount(userId: number): number {
     const user = this.getUser(userId);
-    return user.adsPublishedCount || 0;
+    const inDbCount = this.ads.filter(a => 
+      a.status === 'active' && 
+      (a.creatorUserId === userId || String(a.creatorUserId) === String(userId))
+    ).length;
+    return Math.max(user.adsPublishedCount || 0, inDbCount);
   }
 
   private load() {
