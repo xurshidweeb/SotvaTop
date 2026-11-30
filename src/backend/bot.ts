@@ -103,7 +103,7 @@ export function initBot(token: string, channelPublisher: ChannelPublisher, webAp
       return { passed: true, unjoined: [] };
     }
 
-    if (settings.adminIds && settings.adminIds.includes(userId)) {
+    if (settings.adminIds && (settings.adminIds.includes(userId) || settings.adminIds.map(String).includes(String(userId)))) {
       return { passed: true, unjoined: [] };
     }
 
@@ -883,7 +883,10 @@ export function initBot(token: string, channelPublisher: ChannelPublisher, webAp
   // ==========================================
   const startSearch = async (ctx: MyContext) => {
     const userId = ctx.from?.id;
-    if (userId) {
+    const settings = db.getSettings();
+    const isAdmin = userId && settings.adminIds && (settings.adminIds.includes(userId) || settings.adminIds.map(String).includes(String(userId)));
+
+    if (userId && !isAdmin) {
       const subCheck = await checkUserSubscriptions(userId, ctx);
       if (!subCheck.passed) {
         const kb = new InlineKeyboard();
@@ -1578,7 +1581,10 @@ export function initBot(token: string, channelPublisher: ChannelPublisher, webAp
   // Start "Sotish" wizard
   async function startSellFlow(ctx: MyContext) {
     const userId = ctx.from?.id;
-    if (userId) {
+    const settings = db.getSettings();
+    const isAdmin = userId && settings.adminIds && (settings.adminIds.includes(userId) || settings.adminIds.map(String).includes(String(userId)));
+
+    if (userId && !isAdmin) {
       const subCheck = await checkUserSubscriptions(userId, ctx);
       if (!subCheck.passed) {
         const kb = new InlineKeyboard();
@@ -2415,6 +2421,18 @@ export function initBot(token: string, channelPublisher: ChannelPublisher, webAp
     await ctx.answerCallbackQuery();
 
     const settings = db.getSettings();
+    const isAdmin = settings.adminIds && (settings.adminIds.includes(userId) || settings.adminIds.map(String).includes(String(userId)));
+
+    // ADMIN (YARATUVCHI) UCHUN CHEKSIZ VA BEPUL REJIM:
+    // Hech qanday homiy kanalga obuna, do'st taklifi yoki to'lov so'ralmaydi!
+    if (isAdmin) {
+      await ctx.reply(
+        `👑 <b>Admin (Yaratuvchi) rejimi:</b> Eʼloningiz hech qanday toʻlov va obuna cheklovisiz toʻgʻridan-toʻgʻri kanal hamda saytga chiqarilmoqda... 🚀`,
+        { parse_mode: 'HTML' }
+      );
+      await executePublishAd(ctx);
+      return;
+    }
 
     // 1. Mandatory Channel Subscription Check
     const subCheck = await checkUserSubscriptions(userId, ctx);
