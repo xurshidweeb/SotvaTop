@@ -90,20 +90,17 @@ export function initBot(token: string, channelPublisher: ChannelPublisher, webAp
     }).catch((e) => console.log("[Bot] Menu button oʻrnatilmadi:", e.message));
   }
 
-  // Helper: Build main interactive reply keyboard
+  // Helper: Build main interactive reply keyboard (Toza va tartibli 2 ustunli koʻrinish)
   function getMainKeyboard(webAppUrl?: string): Keyboard {
     const kb = new Keyboard()
       .text('🛍 Sotish (Eʼlon berish)')
       .text('📋 Eʼlonlarim')
       .row()
+      .text('🔎 Qidirish va Topish')
       .text('👥 Takliflarim')
-      .text('🔎 Qidirish va Topish');
-
-    if (webAppUrl && webAppUrl.startsWith('https://')) {
-      kb.webApp('🔍 Bozor (Mini App)', webAppUrl);
-    }
-
-    kb.row().text('ℹ️ Bot haqida va Qoidalar').resized();
+      .row()
+      .text('ℹ️ Bot haqida va Qoidalar')
+      .resized();
     return kb;
   }
 
@@ -187,6 +184,18 @@ export function initBot(token: string, channelPublisher: ChannelPublisher, webAp
       parse_mode: 'HTML',
       reply_markup: inlineKb
     });
+
+    // Foydalanuvchining shaxsiy chatidagi «🛍 Bozor» menyu tugmasini darhol yangilash
+    if (webAppUrl && webAppUrl.startsWith('https://') && ctx.chat?.id) {
+      ctx.api.setChatMenuButton({
+        chat_id: ctx.chat.id,
+        menu_button: {
+          type: 'web_app',
+          text: '🛍 Bozor',
+          web_app: { url: webAppUrl }
+        }
+      }).catch((e) => console.log("[Bot] Chat menu button yangilanmadi:", e.message));
+    }
   }
 
   // /start command & deep-link routing
