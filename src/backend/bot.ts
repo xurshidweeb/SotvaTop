@@ -77,28 +77,18 @@ export function initBot(token: string, channelPublisher: ChannelPublisher, webAp
     { command: 'start', description: 'Botni ishga tushirish va bosh menyu' }
   ]).catch((e) => console.log("[Bot] setMyCommands:", e.message));
 
-  // Configure Telegram Menu Button if HTTPS WebApp URL is available
-  if (webAppUrl && webAppUrl.startsWith('https://')) {
-    bot.api.setChatMenuButton({
-      menu_button: {
-        type: 'web_app',
-        text: '🛍 Bozor',
-        web_app: { url: webAppUrl }
-      }
-    }).then(() => {
-      console.log(`[Bot] Menu button muvaffaqiyatli oʻrnatildi: ${webAppUrl}`);
-    }).catch((e) => console.log("[Bot] Menu button oʻrnatilmadi:", e.message));
-  }
+  // Reset Telegram Menu Button to default (Mini App olib tashlandi, standart menyu tiklandi)
+  bot.api.setChatMenuButton({
+    menu_button: { type: 'default' }
+  }).catch((e) => console.log("[Bot] setChatMenuButton:", e.message));
 
-  // Helper: Build main interactive reply keyboard (Toza va tartibli 2 ustunli koʻrinish)
-  function getMainKeyboard(webAppUrl?: string): Keyboard {
+  // Helper: Build main interactive reply keyboard (Toza va tartibli 2x2 koʻrinish)
+  function getMainKeyboard(_webAppUrl?: string): Keyboard {
     const kb = new Keyboard()
       .text('🛍 Sotish (Eʼlon berish)')
       .text('📋 Eʼlonlarim')
       .row()
       .text('🔎 Qidirish va Topish')
-      .text('👥 Takliflarim')
-      .row()
       .text('ℹ️ Bot haqida va Qoidalar')
       .resized();
     return kb;
@@ -160,20 +150,11 @@ export function initBot(token: string, channelPublisher: ChannelPublisher, webAp
       `Bu yerda siz har qanday tovaringizni sotishingiz, kerakli narsani qulay filtrlar bilan topishingiz hamda doʻstlaringizni taklif qilib bepul eʼlon berishingiz mumkin.\n\n` +
       `👇 <i>Pastdagi menyudan kerakli boʻlimni tanlang:</i>`;
 
-    const inlineKb = new InlineKeyboard();
-    if (webAppUrl && webAppUrl.startsWith('https://')) {
-      inlineKb.webApp('🛍 Bozor / Mini Appni ochish', webAppUrl).row();
-    } else {
-      inlineKb.url('🛍 Veb-saytimizda koʻrish', 'http://localhost:5000').row();
-    }
-    inlineKb
-      .url('📢 Telegram Kanalimiz', 'https://t.me/sotvatop')
-      .row()
-      .text('🔎 Qidirish va Topish', 'start_search')
+    const inlineKb = new InlineKeyboard()
       .text('➕ Eʼlon berish (Sotish)', 'start_sell')
       .row()
-      .text('📋 Eʼlonlarim', 'my_ads_menu')
-      .text('👥 Takliflarim', 'show_referral');
+      .text('🔎 Qidirish va Topish', 'start_search')
+      .text('📋 Eʼlonlarim', 'my_ads_menu');
 
     await ctx.reply(welcomeText, {
       parse_mode: 'HTML',
@@ -185,16 +166,12 @@ export function initBot(token: string, channelPublisher: ChannelPublisher, webAp
       reply_markup: inlineKb
     });
 
-    // Foydalanuvchining shaxsiy chatidagi «🛍 Bozor» menyu tugmasini darhol yangilash
-    if (webAppUrl && webAppUrl.startsWith('https://') && ctx.chat?.id) {
+    // Foydalanuvchining shaxsiy chatidagi menyu tugmasini standart holatga qaytarish (Mini app olib tashlandi)
+    if (ctx.chat?.id) {
       ctx.api.setChatMenuButton({
         chat_id: ctx.chat.id,
-        menu_button: {
-          type: 'web_app',
-          text: '🛍 Bozor',
-          web_app: { url: webAppUrl }
-        }
-      }).catch((e) => console.log("[Bot] Chat menu button yangilanmadi:", e.message));
+        menu_button: { type: 'default' }
+      }).catch((e) => console.log("[Bot] Chat menu button reset:", e.message));
     }
   }
 

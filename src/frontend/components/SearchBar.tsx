@@ -69,10 +69,10 @@ export const SearchBar: React.FC<SearchBarProps> = ({
 
       </div>
 
-      <div className="mt-3 pt-3 border-t border-amber-100 dark:border-[#203333] flex items-center justify-between text-xs text-slate-500 dark:text-slate-400 font-medium">
-        <span>Topilgan eʼlonlar soni: <strong className="text-teal-800 dark:text-teal-300 font-bold">{totalCount} ta</strong></span>
-        <span className="text-[11px] text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/50 px-2 py-0.5 rounded-full border border-amber-200/60 dark:border-amber-800/60">
-          ⚡️ Eʼlonlar real-time yangilanadi
+      <div className="mt-2.5 pt-2.5 border-t border-amber-100/60 dark:border-[#203333] flex items-center justify-between text-xs text-slate-500 dark:text-slate-400 font-medium">
+        <span>Topilgan: <strong className="text-teal-700 dark:text-teal-300 font-bold">{totalCount} ta</strong></span>
+        <span className="text-[10px] text-amber-700 dark:text-amber-300/90 bg-amber-50/80 dark:bg-amber-950/40 px-2 py-0.5 rounded-full border border-amber-200/50 dark:border-amber-800/40 font-normal">
+          ⚡️ Jonli yangilanadi
         </span>
       </div>
     </div>
