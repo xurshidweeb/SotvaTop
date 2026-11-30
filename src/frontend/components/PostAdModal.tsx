@@ -1,24 +1,27 @@
 import React, { useState } from 'react';
 import { X, Camera, Plus, Trash2, Send, Phone, CheckCircle, AlertCircle, Sparkles } from 'lucide-react';
 import { CATEGORIES, UZBEK_REGIONS } from '../../shared/categories';
-import { CreateAdInput } from '../../shared/types';
+import { CreateAdInput, Category } from '../../shared/types';
 
 interface PostAdModalProps {
   isOpen: boolean;
   onClose: () => void;
   onAdCreated: () => void;
   defaultTelegramUsername?: string;
+  categories?: Category[];
 }
 
 export const PostAdModal: React.FC<PostAdModalProps> = ({
   isOpen,
   onClose,
   onAdCreated,
-  defaultTelegramUsername = ''
+  defaultTelegramUsername = '',
+  categories
 }) => {
   if (!isOpen) return null;
 
-  const [categoryId, setCategoryId] = useState('phones');
+  const allCategories = (categories && categories.length > 0) ? categories : CATEGORIES;
+  const [categoryId, setCategoryId] = useState(allCategories[0]?.id || 'phones');
   const [title, setTitle] = useState('');
   const [price, setPrice] = useState<number | ''>('');
   const [currency, setCurrency] = useState<'USD' | 'UZS'>('USD');
@@ -35,7 +38,7 @@ export const PostAdModal: React.FC<PostAdModalProps> = ({
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const selectedCategory = CATEGORIES.find(c => c.id === categoryId) || CATEGORIES[0];
+  const selectedCategory = allCategories.find(c => c.id === categoryId) || allCategories[0];
 
   const handleAttributeChange = (fieldId: string, value: any) => {
     setAttributes(prev => ({ ...prev, [fieldId]: value }));
@@ -205,7 +208,7 @@ export const PostAdModal: React.FC<PostAdModalProps> = ({
               }}
               className="w-full px-4 py-3 rounded-2xl bg-[#FAF8F2] border border-amber-200 text-sm font-semibold text-slate-800 focus:ring-2 focus:ring-teal-600 focus:outline-none"
             >
-              {CATEGORIES.map(c => (
+              {allCategories.map(c => (
                 <option key={c.id} value={c.id}>{c.name}</option>
               ))}
             </select>

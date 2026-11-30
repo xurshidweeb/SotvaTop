@@ -11,10 +11,12 @@ import {
   LayoutGrid 
 } from 'lucide-react';
 import { CATEGORIES } from '../../shared/categories';
+import { Category } from '../../shared/types';
 
 interface CategoryNavProps {
   selectedCategory: string;
   onSelectCategory: (id: string) => void;
+  categories?: Category[];
 }
 
 const iconMap: Record<string, any> = {
@@ -28,7 +30,9 @@ const iconMap: Record<string, any> = {
   Package
 };
 
-export const CategoryNav: React.FC<CategoryNavProps> = ({ selectedCategory, onSelectCategory }) => {
+export const CategoryNav: React.FC<CategoryNavProps> = ({ selectedCategory, onSelectCategory, categories }) => {
+  const list = (categories && categories.length > 0) ? categories : CATEGORIES;
+
   return (
     <div className="mb-6">
       <div className="flex items-center justify-between mb-3">
@@ -56,7 +60,7 @@ export const CategoryNav: React.FC<CategoryNavProps> = ({ selectedCategory, onSe
           <span>Barcha eʼlonlar</span>
         </button>
 
-        {CATEGORIES.map((cat) => {
+        {list.map((cat) => {
           const IconComponent = iconMap[cat.icon] || Package;
           const isSelected = selectedCategory === cat.id;
 

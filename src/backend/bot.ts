@@ -35,6 +35,7 @@ interface SessionData {
   adminTestingAsUser?: boolean;
   tempCardNumber?: string;
   tempCardHolder?: string;
+  tempFieldLabel?: string;
   searchQuery?: SearchQueryState;
   paymentAdId?: string;
   editAdId?: string;
@@ -85,14 +86,19 @@ export function initBot(token: string, channelPublisher: ChannelPublisher, webAp
     menu_button: { type: 'default' }
   }).catch((e) => console.log("[Bot] setChatMenuButton:", e.message));
 
-  // Helper: Build main interactive reply keyboard (Toza va tartibli 2x2 koʻrinish)
-  function getMainKeyboard(_webAppUrl?: string): Keyboard {
+  // Helper: Build main interactive reply keyboard (Sotish + Bozor [MiniApp] / Qidirish + Eʼlonlarim)
+  function getMainKeyboard(url?: string): Keyboard {
+    const currentWebAppUrl = (url && url.startsWith('https://'))
+      ? url
+      : (webAppUrl && webAppUrl.startsWith('https://'))
+        ? webAppUrl
+        : 'https://sotvatop.onrender.com';
     const kb = new Keyboard()
-      .text('🛍 Sotish (Eʼlon berish)')
-      .text('📋 Eʼlonlarim')
+      .text('🛍 Sotish')
+      .webApp('🛍 Bozor', currentWebAppUrl)
       .row()
-      .text('🔎 Qidirish va Topish')
-      .text('ℹ️ Bot haqida va Qoidalar')
+      .text('🔎 Qidirish')
+      .text('📋 Eʼlonlarim')
       .resized();
     return kb;
   }
@@ -326,6 +332,8 @@ export function initBot(token: string, channelPublisher: ChannelPublisher, webAp
     const refReward = settings.referralReward || 5000;
     const reqRefs = Math.max(1, Math.ceil(settings.adPrice / refReward));
 
+    const catCount = db.getCategories().length;
+
     let text = `👑 <b>«Sot va Top» ADMIN PANELI</b>\n\n`;
     text += `⚙️ <b>Hozirgi sozlamalar:</b>\n`;
     text += `• Eʼlon berish rejimi: <b>${modeLabels[settings.monetizationMode] || settings.monetizationMode}</b>\n`;
@@ -333,11 +341,13 @@ export function initBot(token: string, channelPublisher: ChannelPublisher, webAp
     text += `• Karta: <b>${escapeHtml(settings.cardNumber || settings.paymentDetails || 'Kiritilmagan')}</b> (${escapeHtml(settings.cardHolderName || '')})\n`;
     text += `• 1 ta doʻst taklifi qiymati: <b>${refReward.toLocaleString('uz-UZ')} soʻm</b>\n`;
     text += `• 1 ta bepul eʼlon uchun: <b>${reqRefs} ta doʻst</b> kerak\n`;
+    text += `• Kategoriyalar soni: <b>${catCount} ta</b>\n`;
     text += `• Majburiy kanallar soni: <b>${settings.requiredChannels.length} ta</b>\n`;
 
     const kb = new InlineKeyboard()
       .text(`🔄 Rejimni almashtirish`, 'admin_toggle_mode').row()
       .text(`💳 Toʻlov va Karta sozlamalari`, 'admin_payment_settings').row()
+      .text(`🗂 Kategoriyalar boshqaruvi (${catCount})`, 'admin_manage_categories').row()
       .text(`📢 Majburiy kanallar (${settings.requiredChannels.length})`, 'admin_list_channels').row()
       .text(`➕ Yangi kanal qoʻshish`, 'admin_add_channel').row()
       .text(`🗑 Eʼlonni oʻchirish (Moderatsiya)`, 'admin_delete_ad_prompt');
@@ -560,8 +570,473 @@ export function initBot(token: string, channelPublisher: ChannelPublisher, webAp
     );
   });
 
+  // ==========================================
+  // Admin: Category & Fields Management
+  // ==========================================
+
+  function generateCategoryId(name: string): string {
+    const latin = name
+      .toLowerCase()
+      .replace(/ʻ|ʼ|'/g, '')
+      .replace(/[^\w\s-]/g, '')
+      .trim()
+      .replace(/\s+/g, '_');
+    let id = latin || `cat_${Date.now().toString(36)}`;
+    if (db.getCategoryById(id)) {
+      id = `${id}_${Date.now().toString(36).slice(-4)}`;
+    }
+    return id;
+  }
+
+  // 1. List Categories
+  bot.callbackQuery('admin_manage_categories', async (ctx) => {
+    await ctx.answerCallbackQuery();
+    ctx.session.adminAction = undefined;
+    const categories = db.getCategories();
+
+    let text = `🗂 <b>KATEGORIYALAR VA XUSUSIYATLAR BOSHQARUVI</b>\n\n`;
+    text += `Jami toifalar soni: <b>${categories.length} ta</b>\n\n`;
+    text += `Toifani tahrirlash, uning ichki xususiyatlarini (markasi, modeli, xotirasi va h.k.) oʻzgartirish yoki yangi parametr qoʻshish uchun kerakli toifani bosing:`;
+
+    const kb = new InlineKeyboard();
+    categories.forEach((cat, idx) => {
+      kb.text(cat.name, `admin_cat_view_${cat.id}`);
+      if (idx % 2 === 1) kb.row();
+    });
+    if (categories.length % 2 !== 0) kb.row();
+
+    kb.text(`➕ Yangi toifa qoʻshish`, 'admin_add_cat_prompt').row();
+    kb.text(`⬅️ Bosh admin panel`, 'admin_back');
+
+    await ctx.reply(text, { parse_mode: 'HTML', reply_markup: kb });
+  });
+
+  // 2. Add Category Prompt
+  bot.callbackQuery('admin_add_cat_prompt', async (ctx) => {
+    await ctx.answerCallbackQuery();
+    ctx.session.adminAction = 'wait_new_cat_name';
+
+    const kb = new InlineKeyboard().text('⬅️ Bekor qilish', 'admin_manage_categories');
+    await ctx.reply(
+      `➕ <b>YANGI TOIFA QOʻSHISH:</b>\n\n` +
+      `Toifa nomini emoji bilan birga yozing:\n\n` +
+      `<i>Namuna:</i> <code>🎮 Oʻyinlar va Konsollar</code> yoki <code>📚 Kitoblar va Darsliklar</code>`,
+      { parse_mode: 'HTML', reply_markup: kb }
+    );
+  });
+
+  // 3. View Category Details
+  bot.callbackQuery(/^admin_cat_view_(.+)$/, async (ctx) => {
+    await ctx.answerCallbackQuery();
+    ctx.session.adminAction = undefined;
+    const catId = ctx.match[1];
+    const cat = db.getCategoryById(catId);
+    if (!cat) {
+      await ctx.reply("❌ Toifa topilmadi.");
+      return;
+    }
+
+    const fields = cat.fields || [];
+    let text = `🗂 <b>TOIFA: ${escapeHtml(cat.name)}</b>\n\n`;
+    text += `• ID: <code>${cat.id}</code>\n`;
+    text += `• Xususiyatlar (ichki parametrlar): <b>${fields.length} ta</b>\n\n`;
+
+    if (fields.length > 0) {
+      text += `📋 <b>Ichki xususiyatlari:</b>\n`;
+      fields.forEach((f, idx) => {
+        const typeStr = f.type === 'select' ? `🔘 Tanlov (${f.options?.length || 0} ta variant)` : f.type === 'number' ? '🔢 Raqam' : '✍️ Matn';
+        text += `${idx + 1}. <b>${escapeHtml(f.label)}</b> (${typeStr})${f.required ? ' [majburiy]' : ''}\n`;
+      });
+      text += `\n`;
+    } else {
+      text += `<i>Ushbu toifada hozircha maxsus xususiyatlar yoʻq (foydalanuvchi standart nom, narx, tavsif kiritadi).</i>\n\n`;
+    }
+
+    const kb = new InlineKeyboard()
+      .text('✏️ Toifa nomini tahrirlash', `admin_edit_cat_${catId}`).row()
+      .text(`⚙️ Xususiyatlarni boshqarish (${fields.length})`, `admin_cat_fields_${catId}`).row()
+      .text('➕ Yangi xususiyat qoʻshish', `admin_add_field_${catId}`).row()
+      .text('🗑 Ushbu toifani oʻchirish', `admin_del_cat_ask_${catId}`).row()
+      .text('⬅️ Barcha toifalar', 'admin_manage_categories');
+
+    await ctx.reply(text, { parse_mode: 'HTML', reply_markup: kb });
+  });
+
+  // 4. Rename Category Prompt
+  bot.callbackQuery(/^admin_edit_cat_(.+)$/, async (ctx) => {
+    await ctx.answerCallbackQuery();
+    const catId = ctx.match[1];
+    const cat = db.getCategoryById(catId);
+    if (!cat) return;
+
+    ctx.session.adminAction = `wait_edit_cat_name_${catId}`;
+    const kb = new InlineKeyboard().text('⬅️ Bekor qilish', `admin_cat_view_${catId}`);
+    await ctx.reply(
+      `✏️ <b>«${escapeHtml(cat.name)}» toifasining yangi nomini kiriting:</b>\n\n` +
+      `<i>Namuna:</i> <code>📱 Smartfonlar va Gadjetlar</code>`,
+      { parse_mode: 'HTML', reply_markup: kb }
+    );
+  });
+
+  // 5. Delete Category Ask & Confirm
+  bot.callbackQuery(/^admin_del_cat_ask_(.+)$/, async (ctx) => {
+    await ctx.answerCallbackQuery();
+    const catId = ctx.match[1];
+    const cat = db.getCategoryById(catId);
+    if (!cat) return;
+
+    const kb = new InlineKeyboard()
+      .text('🗑 Ha, oʻchirilsin!', `admin_del_cat_confirm_${catId}`).row()
+      .text('❌ Bekor qilish', `admin_cat_view_${catId}`);
+
+    await ctx.reply(
+      `⚠️ <b>DIQQAT! «${escapeHtml(cat.name)}» toifasini butunlay oʻchirmoqchimisiz?</b>\n\n` +
+      `Ushbu toifani oʻchirsangiz, foydalanuvchilar unda yangi eʼlon bera olmaydi.`,
+      { parse_mode: 'HTML', reply_markup: kb }
+    );
+  });
+
+  bot.callbackQuery(/^admin_del_cat_confirm_(.+)$/, async (ctx) => {
+    await ctx.answerCallbackQuery();
+    const catId = ctx.match[1];
+    const cat = db.getCategoryById(catId);
+    const catName = cat ? cat.name : catId;
+    db.deleteCategory(catId);
+
+    await ctx.reply(`✅ <b>«${escapeHtml(catName)}» toifasi oʻchirildi.</b>`, { parse_mode: 'HTML' });
+
+    const categories = db.getCategories();
+    let text = `🗂 <b>KATEGORIYALAR BOSHQARUVI</b>\n\nJami toifalar soni: <b>${categories.length} ta</b>`;
+    const kb = new InlineKeyboard();
+    categories.forEach((c, idx) => {
+      kb.text(c.name, `admin_cat_view_${c.id}`);
+      if (idx % 2 === 1) kb.row();
+    });
+    if (categories.length % 2 !== 0) kb.row();
+    kb.text(`➕ Yangi toifa qoʻshish`, 'admin_add_cat_prompt').row();
+    kb.text(`⬅️ Bosh admin panel`, 'admin_back');
+    await ctx.reply(text, { parse_mode: 'HTML', reply_markup: kb });
+  });
+
+  // 6. Manage Fields of Category
+  bot.callbackQuery(/^admin_cat_fields_(.+)$/, async (ctx) => {
+    await ctx.answerCallbackQuery();
+    ctx.session.adminAction = undefined;
+    const catId = ctx.match[1];
+    const cat = db.getCategoryById(catId);
+    if (!cat) return;
+
+    const fields = cat.fields || [];
+    let text = `⚙️ <b>«${escapeHtml(cat.name)}» — XUSUSIYATLARNI BOSHQARISH</b>\n\n`;
+    text += `Tahrirlash yoki oʻchirish uchun xususiyat ustiga bosing:\n\n`;
+
+    const kb = new InlineKeyboard();
+    if (fields.length > 0) {
+      fields.forEach((field) => {
+        const typeIcon = field.type === 'select' ? '🔘' : field.type === 'number' ? '🔢' : '✍️';
+        kb.text(`${typeIcon} ${field.label}`, `admin_view_field_${catId}_${field.id}`).row();
+      });
+    } else {
+      text += `<i>Hozircha xususiyatlar mavjud emas.</i>\n\n`;
+    }
+
+    kb.text('➕ Yangi xususiyat qoʻshish', `admin_add_field_${catId}`).row();
+    kb.text('⬅️ Toifaga qaytish', `admin_cat_view_${catId}`);
+
+    await ctx.reply(text, { parse_mode: 'HTML', reply_markup: kb });
+  });
+
+  // 7. Add Field Step 1: Prompt Label
+  bot.callbackQuery(/^admin_add_field_(.+)$/, async (ctx) => {
+    await ctx.answerCallbackQuery();
+    const catId = ctx.match[1];
+    const cat = db.getCategoryById(catId);
+    if (!cat) return;
+
+    ctx.session.adminAction = `wait_new_field_label_${catId}`;
+    const kb = new InlineKeyboard().text('⬅️ Bekor qilish', `admin_cat_fields_${catId}`);
+    await ctx.reply(
+      `➕ <b>«${escapeHtml(cat.name)}» UCHUN YANGI XUSUSIYAT QOʻSHISH:</b>\n\n` +
+      `Xususiyat (maydon) nomini yozing:\n\n` +
+      `<i>Namuna:</i>\n` +
+      `• <code>Markasi / Ishlab chiqaruvchi</code>\n` +
+      `• <code>Xotirasi</code>\n` +
+      `• <code>Rangi</code>\n` +
+      `• <code>Ishlab chiqarilgan yili</code>`,
+      { parse_mode: 'HTML', reply_markup: kb }
+    );
+  });
+
+  // 8. Select Field Type Callbacks
+  bot.callbackQuery(/^admin_set_field_type_([^_]+)_(.+)$/, async (ctx) => {
+    await ctx.answerCallbackQuery();
+    const catId = ctx.match[1];
+    const fieldType = ctx.match[2] as 'select' | 'text' | 'number';
+    const cat = db.getCategoryById(catId);
+    const label = ctx.session.tempFieldLabel || 'Yangi xususiyat';
+
+    if (!cat) return;
+
+    if (fieldType === 'select') {
+      ctx.session.adminAction = `wait_new_field_options_${catId}`;
+      const kb = new InlineKeyboard().text('⬅️ Bekor qilish', `admin_cat_fields_${catId}`);
+      await ctx.reply(
+        `🔘 <b>«${escapeHtml(label)}» UCHUN TANLOV VARIANTLARINI KIRITING:</b>\n\n` +
+        `Foydalanuvchilar tanlashi mumkin boʻlgan variantlarni vergul (,) yoki har birini yangi qatordan yozib yuboring:\n\n` +
+        `<i>Namuna:</i>\n` +
+        `<code>Apple iPhone, Samsung, Xiaomi, Honor, Boshqa</code>\n\n` +
+        `yoki:\n<code>64 GB\n128 GB\n256 GB\n512 GB</code>`,
+        { parse_mode: 'HTML', reply_markup: kb }
+      );
+      return;
+    }
+
+    // Otherwise text or number
+    const fieldId = 'f_' + Date.now().toString(36);
+    db.addField(catId, {
+      id: fieldId,
+      label,
+      type: fieldType,
+      required: false
+    });
+    ctx.session.tempFieldLabel = undefined;
+    ctx.session.adminAction = undefined;
+
+    await ctx.reply(`✅ <b>«${escapeHtml(label)}» (${fieldType === 'number' ? 'Raqam' : 'Matn'}) xususiyati qoʻshildi!</b>`, { parse_mode: 'HTML' });
+
+    const updatedCat = db.getCategoryById(catId);
+    const fields = updatedCat?.fields || [];
+    let text = `⚙️ <b>«${escapeHtml(updatedCat?.name || '')}» — XUSUSIYATLARNI BOSHQARISH</b>\n\n`;
+    const kb = new InlineKeyboard();
+    fields.forEach((field) => {
+      const typeIcon = field.type === 'select' ? '🔘' : field.type === 'number' ? '🔢' : '✍️';
+      kb.text(`${typeIcon} ${field.label}`, `admin_view_field_${catId}_${field.id}`).row();
+    });
+    kb.text('➕ Yangi xususiyat qoʻshish', `admin_add_field_${catId}`).row();
+    kb.text('⬅️ Toifaga qaytish', `admin_cat_view_${catId}`);
+    await ctx.reply(text, { parse_mode: 'HTML', reply_markup: kb });
+  });
+
+  // 9. View / Manage Specific Field
+  bot.callbackQuery(/^admin_view_field_([^_]+)_(.+)$/, async (ctx) => {
+    await ctx.answerCallbackQuery();
+    ctx.session.adminAction = undefined;
+    const catId = ctx.match[1];
+    const fieldId = ctx.match[2];
+    const cat = db.getCategoryById(catId);
+    const field = cat?.fields?.find(f => f.id === fieldId);
+
+    if (!cat || !field) {
+      await ctx.reply("❌ Xususiyat topilmadi.");
+      return;
+    }
+
+    const typeStr = field.type === 'select' ? '🔘 Tanlov roʻyxati' : field.type === 'number' ? '🔢 Raqam' : '✍️ Matn';
+    let text = `⚙️ <b>XUSUSIYAT: ${escapeHtml(field.label)}</b>\n\n`;
+    text += `• Toifa: <b>${escapeHtml(cat.name)}</b>\n`;
+    text += `• Turi: <b>${typeStr}</b>\n`;
+    text += `• Majburiyligi: <b>${field.required ? 'Majburiy 🔴' : 'Ixtiyoriy (oʻtkazib yuborish mumkin) 🟢'}</b>\n\n`;
+
+    if (field.type === 'select' && field.options) {
+      text += `<b>Mavjud variantlar (${field.options.length} ta):</b>\n`;
+      field.options.forEach((opt, idx) => {
+        text += `  ${idx + 1}. <code>${escapeHtml(opt)}</code>\n`;
+      });
+      text += `\n`;
+    }
+
+    const kb = new InlineKeyboard()
+      .text('✏️ Nomini oʻzgartirish', `admin_edit_flabel_${catId}_${fieldId}`).row()
+      .text(field.required ? '🟢 Ixtiyoriy qilish' : '🔴 Majburiy qilish', `admin_toggle_freq_${catId}_${fieldId}`).row();
+
+    if (field.type === 'select') {
+      kb.text('➕ Yangi variant qoʻshish', `admin_add_fopt_${catId}_${fieldId}`)
+        .text('🗑 Variantni oʻchirish', `admin_del_fopt_menu_${catId}_${fieldId}`).row();
+    }
+
+    kb.text('🗑 Ushbu xususiyatni oʻchirish', `admin_del_field_ask_${catId}_${fieldId}`).row()
+      .text('⬅️ Xususiyatlar roʻyxati', `admin_cat_fields_${catId}`);
+
+    await ctx.reply(text, { parse_mode: 'HTML', reply_markup: kb });
+  });
+
+  // 10. Toggle Field Required
+  bot.callbackQuery(/^admin_toggle_freq_([^_]+)_(.+)$/, async (ctx) => {
+    await ctx.answerCallbackQuery();
+    const catId = ctx.match[1];
+    const fieldId = ctx.match[2];
+    const cat = db.getCategoryById(catId);
+    const field = cat?.fields?.find(f => f.id === fieldId);
+
+    if (cat && field) {
+      db.updateField(catId, fieldId, { required: !field.required });
+      await ctx.reply(`✅ Xususiyat holati oʻzgartirildi: <b>${!field.required ? 'Majburiy 🔴' : 'Ixtiyoriy 🟢'}</b>`, { parse_mode: 'HTML' });
+
+      const updatedCat = db.getCategoryById(catId);
+      const updatedField = updatedCat?.fields?.find(f => f.id === fieldId);
+      if (updatedCat && updatedField) {
+        const typeStr = updatedField.type === 'select' ? '🔘 Tanlov roʻyxati' : updatedField.type === 'number' ? '🔢 Raqam' : '✍️ Matn';
+        let text = `⚙️ <b>XUSUSIYAT: ${escapeHtml(updatedField.label)}</b>\n\n`;
+        text += `• Toifa: <b>${escapeHtml(updatedCat.name)}</b>\n`;
+        text += `• Turi: <b>${typeStr}</b>\n`;
+        text += `• Majburiyligi: <b>${updatedField.required ? 'Majburiy 🔴' : 'Ixtiyoriy 🟢'}</b>\n\n`;
+        const kb = new InlineKeyboard()
+          .text('✏️ Nomini oʻzgartirish', `admin_edit_flabel_${catId}_${fieldId}`).row()
+          .text(updatedField.required ? '🟢 Ixtiyoriy qilish' : '🔴 Majburiy qilish', `admin_toggle_freq_${catId}_${fieldId}`).row();
+        if (updatedField.type === 'select') {
+          kb.text('➕ Yangi variant qoʻshish', `admin_add_fopt_${catId}_${fieldId}`)
+            .text('🗑 Variantni oʻchirish', `admin_del_fopt_menu_${catId}_${fieldId}`).row();
+        }
+        kb.text('🗑 Ushbu xususiyatni oʻchirish', `admin_del_field_ask_${catId}_${fieldId}`).row()
+          .text('⬅️ Xususiyatlar roʻyxati', `admin_cat_fields_${catId}`);
+        await ctx.reply(text, { parse_mode: 'HTML', reply_markup: kb });
+      }
+    }
+  });
+
+  // 11. Rename Field Prompt
+  bot.callbackQuery(/^admin_edit_flabel_([^_]+)_(.+)$/, async (ctx) => {
+    await ctx.answerCallbackQuery();
+    const catId = ctx.match[1];
+    const fieldId = ctx.match[2];
+    const cat = db.getCategoryById(catId);
+    const field = cat?.fields?.find(f => f.id === fieldId);
+    if (!cat || !field) return;
+
+    ctx.session.adminAction = `wait_edit_field_label_${catId}_${fieldId}`;
+    const kb = new InlineKeyboard().text('⬅️ Bekor qilish', `admin_view_field_${catId}_${fieldId}`);
+    await ctx.reply(
+      `✏️ <b>«${escapeHtml(field.label)}» xususiyatining yangi nomini yozing:</b>`,
+      { parse_mode: 'HTML', reply_markup: kb }
+    );
+  });
+
+  // 12. Add Option to Field Prompt
+  bot.callbackQuery(/^admin_add_fopt_([^_]+)_(.+)$/, async (ctx) => {
+    await ctx.answerCallbackQuery();
+    const catId = ctx.match[1];
+    const fieldId = ctx.match[2];
+    const cat = db.getCategoryById(catId);
+    const field = cat?.fields?.find(f => f.id === fieldId);
+    if (!cat || !field) return;
+
+    ctx.session.adminAction = `wait_add_option_${catId}_${fieldId}`;
+    const kb = new InlineKeyboard().text('⬅️ Bekor qilish', `admin_view_field_${catId}_${fieldId}`);
+    await ctx.reply(
+      `➕ <b>«${escapeHtml(field.label)}» UCHUN YANGI VARIANT(LAR) QOʻSHISH:</b>\n\n` +
+      `Yangi variantni (yoki bir nechta variantni vergul bilan ajratib) yozing:\n\n` +
+      `<i>Namuna:</i> <code>Realme, Vivo, Infinix</code>`,
+      { parse_mode: 'HTML', reply_markup: kb }
+    );
+  });
+
+  // 13. Delete Option Menu
+  bot.callbackQuery(/^admin_del_fopt_menu_([^_]+)_(.+)$/, async (ctx) => {
+    await ctx.answerCallbackQuery();
+    const catId = ctx.match[1];
+    const fieldId = ctx.match[2];
+    const cat = db.getCategoryById(catId);
+    const field = cat?.fields?.find(f => f.id === fieldId);
+    if (!cat || !field || !field.options || field.options.length === 0) {
+      await ctx.reply("❌ Oʻchirish uchun variantlar yoʻq.");
+      return;
+    }
+
+    let text = `🗑 <b>Qaysi variantni oʻchirmoqchisiz?</b>\nOʻchirish uchun ustiga bosing:\n`;
+    const kb = new InlineKeyboard();
+    field.options.forEach((opt, idx) => {
+      kb.text(`❌ ${opt}`, `admin_del_opt_${catId}_${fieldId}_${idx}`);
+      if (idx % 2 === 1) kb.row();
+    });
+    if (field.options.length % 2 !== 0) kb.row();
+    kb.text('⬅️ Orqaga', `admin_view_field_${catId}_${fieldId}`);
+
+    await ctx.reply(text, { parse_mode: 'HTML', reply_markup: kb });
+  });
+
+  // 14. Delete Option Execution
+  bot.callbackQuery(/^admin_del_opt_([^_]+)_([^_]+)_(\d+)$/, async (ctx) => {
+    await ctx.answerCallbackQuery();
+    const catId = ctx.match[1];
+    const fieldId = ctx.match[2];
+    const optIdx = parseInt(ctx.match[3], 10);
+    const cat = db.getCategoryById(catId);
+    const field = cat?.fields?.find(f => f.id === fieldId);
+
+    if (cat && field && field.options && field.options[optIdx] !== undefined) {
+      const removedName = field.options[optIdx];
+      const newOpts = field.options.filter((_, i) => i !== optIdx);
+      db.updateField(catId, fieldId, { options: newOpts });
+      await ctx.reply(`✅ <b>«${escapeHtml(removedName)}» varianti oʻchirildi.</b>`, { parse_mode: 'HTML' });
+
+      const updatedCat = db.getCategoryById(catId);
+      const updatedField = updatedCat?.fields?.find(f => f.id === fieldId);
+      if (updatedCat && updatedField) {
+        let fieldText = `⚙️ <b>XUSUSIYAT: ${escapeHtml(updatedField.label)}</b>\n\n`;
+        fieldText += `• Toifa: <b>${escapeHtml(updatedCat.name)}</b>\n`;
+        fieldText += `• Mavjud variantlar (${updatedField.options?.length || 0} ta):\n`;
+        updatedField.options?.forEach((opt, idx) => {
+          fieldText += `  ${idx + 1}. <code>${escapeHtml(opt)}</code>\n`;
+        });
+        const kb = new InlineKeyboard()
+          .text('✏️ Nomini oʻzgartirish', `admin_edit_flabel_${catId}_${fieldId}`).row()
+          .text(updatedField.required ? '🟢 Ixtiyoriy qilish' : '🔴 Majburiy qilish', `admin_toggle_freq_${catId}_${fieldId}`).row()
+          .text('➕ Yangi variant qoʻshish', `admin_add_fopt_${catId}_${fieldId}`)
+          .text('🗑 Variantni oʻchirish', `admin_del_fopt_menu_${catId}_${fieldId}`).row()
+          .text('🗑 Ushbu xususiyatni oʻchirish', `admin_del_field_ask_${catId}_${fieldId}`).row()
+          .text('⬅️ Xususiyatlar roʻyxati', `admin_cat_fields_${catId}`);
+        await ctx.reply(fieldText, { parse_mode: 'HTML', reply_markup: kb });
+      }
+    }
+  });
+
+  // 15. Delete Field Ask & Confirm
+  bot.callbackQuery(/^admin_del_field_ask_([^_]+)_(.+)$/, async (ctx) => {
+    await ctx.answerCallbackQuery();
+    const catId = ctx.match[1];
+    const fieldId = ctx.match[2];
+    const cat = db.getCategoryById(catId);
+    const field = cat?.fields?.find(f => f.id === fieldId);
+    if (!cat || !field) return;
+
+    const kb = new InlineKeyboard()
+      .text('🗑 Ha, oʻchirilsin!', `admin_del_field_confirm_${catId}_${fieldId}`).row()
+      .text('❌ Bekor qilish', `admin_view_field_${catId}_${fieldId}`);
+
+    await ctx.reply(
+      `⚠️ <b>DIQQAT! «${escapeHtml(field.label)}» xususiyatini butunlay oʻchirmoqchimisiz?</b>`,
+      { parse_mode: 'HTML', reply_markup: kb }
+    );
+  });
+
+  bot.callbackQuery(/^admin_del_field_confirm_([^_]+)_(.+)$/, async (ctx) => {
+    await ctx.answerCallbackQuery();
+    const catId = ctx.match[1];
+    const fieldId = ctx.match[2];
+    const cat = db.getCategoryById(catId);
+    const field = cat?.fields?.find(f => f.id === fieldId);
+    const label = field ? field.label : fieldId;
+
+    db.deleteField(catId, fieldId);
+    await ctx.reply(`✅ <b>«${escapeHtml(label)}» xususiyati oʻchirildi.</b>`, { parse_mode: 'HTML' });
+
+    const updatedCat = db.getCategoryById(catId);
+    const fields = updatedCat?.fields || [];
+    let text = `⚙️ <b>«${escapeHtml(updatedCat?.name || '')}» — XUSUSIYATLARNI BOSHQARISH</b>\n\n`;
+    const kb = new InlineKeyboard();
+    fields.forEach((f) => {
+      const typeIcon = f.type === 'select' ? '🔘' : f.type === 'number' ? '🔢' : '✍️';
+      kb.text(`${typeIcon} ${f.label}`, `admin_view_field_${catId}_${f.id}`).row();
+    });
+    kb.text('➕ Yangi xususiyat qoʻshish', `admin_add_field_${catId}`).row();
+    kb.text('⬅️ Toifaga qaytish', `admin_cat_view_${catId}`);
+    await ctx.reply(text, { parse_mode: 'HTML', reply_markup: kb });
+  });
+
   bot.callbackQuery('admin_back', async (ctx) => {
     await ctx.answerCallbackQuery();
+    ctx.session.adminAction = undefined;
+    ctx.session.tempFieldLabel = undefined;
     await showAdminMenu(ctx);
   });
 
@@ -912,16 +1387,14 @@ export function initBot(token: string, channelPublisher: ChannelPublisher, webAp
     ctx.session.searchQuery = {};
 
     const kb = new InlineKeyboard();
-    kb.text('🚗 Avtomobillar', 'srch_cat_cars')
-      .text('📱 Telefonlar', 'srch_cat_phones').row()
-      .text('💻 Kompyuterlar', 'srch_cat_computers')
-      .text('🧺 Maishiy texnika', 'srch_cat_appliances').row()
-      .text('🛋 Mebellar', 'srch_cat_furniture')
-      .text('🏠 Koʻchmas mulk', 'srch_cat_realestate').row()
-      .text('💼 Ish / Vakansiya', 'srch_cat_jobs')
-      .text('🔧 Xizmatlar', 'srch_cat_services').row()
-      .text('🔤 Kalit soʻz yozib qidirish', 'srch_mode_keyword').row()
-      .text('🌟 Barcha eʼlonlar (Cheklovsiz)', 'srch_cat_all');
+    const categories = db.getCategories();
+    categories.forEach((cat, idx) => {
+      kb.text(cat.name, `srch_cat_${cat.id}`);
+      if (idx % 2 === 1) kb.row();
+    });
+    if (categories.length % 2 !== 0) kb.row();
+    kb.text('🔤 Kalit soʻz yozib qidirish', 'srch_mode_keyword').row();
+    kb.text('🌟 Barcha eʼlonlar (Cheklovsiz)', 'srch_cat_all');
 
     await ctx.reply(
       `🔎 <b>«SOT VA TOP» — Qidiruv va Filtrlar</b>\n\n` +
@@ -930,7 +1403,15 @@ export function initBot(token: string, channelPublisher: ChannelPublisher, webAp
     );
   };
 
-  bot.hears(['🔎 Qidirish va Topish', '🔍 Qidirish', 'Qidirish', '🔍 Barcha eʼlonlar', 'Barcha eʼlonlar'], startSearch);
+  bot.hears(['🔎 Qidirish', 'Qidirish', '🔎 Qidirish va Topish', '🔍 Qidirish', '🔍 Barcha eʼlonlar', 'Barcha eʼlonlar'], startSearch);
+  bot.hears(['🛍 Bozor', 'Bozor', '/bozor', '/app'], async (ctx) => {
+    const currentUrl = (webAppUrl && webAppUrl.startsWith('https://')) ? webAppUrl : 'https://sotvatop.onrender.com';
+    const kb = new InlineKeyboard().webApp('🛍 Bozorni ochish', currentUrl);
+    await ctx.reply("🛍 <b>«Sot va Top» internet bozorini ochish:</b>\n\nQuyidagi tugma orqali ilovani toʻliq ekranda ochishingiz mumkin:", {
+      parse_mode: 'HTML',
+      reply_markup: kb
+    });
+  });
   bot.command(['qidirish', 'search', 'topish', 'izlash', 'elonlar'], startSearch);
   bot.callbackQuery('start_search', async (ctx) => {
     await ctx.answerCallbackQuery();
@@ -953,46 +1434,18 @@ export function initBot(token: string, channelPublisher: ChannelPublisher, webAp
       return;
     }
 
-    if (catId === 'cars') {
-      const kb = new InlineKeyboard()
-        .text('Chevrolet', 'srch_brd_Chevrolet')
-        .text('BYD', 'srch_brd_BYD').row()
-        .text('Kia', 'srch_brd_Kia')
-        .text('Hyundai', 'srch_brd_Hyundai').row()
-        .text('Lada', 'srch_brd_Lada')
-        .text('Boshqa', 'srch_brd_Boshqa').row()
-        .text('🌟 Barcha markalar', 'srch_brd_all');
-
-      await ctx.reply(`🚗 <b>Qaysi markadagi avtomobilni qidiryapsiz?</b>`, {
-        parse_mode: 'HTML',
-        reply_markup: kb
+    const cat = db.getCategoryById(catId) || CATEGORIES.find(c => c.id === catId);
+    const firstSelectField = cat?.fields?.find(f => f.type === 'select' && f.options && f.options.length > 0);
+    if (firstSelectField && firstSelectField.options) {
+      const kb = new InlineKeyboard();
+      firstSelectField.options.slice(0, 8).forEach((opt, idx) => {
+        kb.text(opt, `srch_brd_${opt}`);
+        if (idx % 2 === 1) kb.row();
       });
-      return;
-    }
+      if (firstSelectField.options.length % 2 !== 0) kb.row();
+      kb.text('🌟 Barchasi', 'srch_brd_all');
 
-    if (catId === 'phones') {
-      const kb = new InlineKeyboard()
-        .text('Apple iPhone', 'srch_brd_Apple')
-        .text('Samsung', 'srch_brd_Samsung').row()
-        .text('Xiaomi / Redmi', 'srch_brd_Xiaomi')
-        .text('Honor', 'srch_brd_Honor').row()
-        .text('Boshqa', 'srch_brd_Boshqa')
-        .text('🌟 Barcha markalar', 'srch_brd_all');
-
-      await ctx.reply(`📱 <b>Qaysi markadagi telefon yoki gadjetni qidiryapsiz?</b>`, {
-        parse_mode: 'HTML',
-        reply_markup: kb
-      });
-      return;
-    }
-
-    if (catId === 'computers') {
-      const kb = new InlineKeyboard()
-        .text('💻 Noutbuklar', 'srch_brd_Noutbuk')
-        .text('🖥 Stol kompyuteri (PK)', 'srch_brd_PK').row()
-        .text('🌟 Barchasi', 'srch_brd_all');
-
-      await ctx.reply(`💻 <b>Qurilma turini tanlang:</b>`, {
+      await ctx.reply(`🔍 <b>${escapeHtml(firstSelectField.label)} boʻyicha tanlang:</b>`, {
         parse_mode: 'HTML',
         reply_markup: kb
       });
@@ -1125,7 +1578,7 @@ export function initBot(token: string, channelPublisher: ChannelPublisher, webAp
       return;
     }
 
-    const catName = CATEGORIES.find(c => c.id === categoryId)?.name || 'Barcha toifalar';
+    const catName = db.getCategoryById(categoryId || '')?.name || CATEGORIES.find(c => c.id === categoryId)?.name || 'Barcha toifalar';
     let filterSummary = `🎯 <b>Topilgan eʼlonlar: ${ads.length} ta</b>\n`;
     filterSummary += `<i>Filtr: ${catName}${brand ? ` • ${brand}` : ''}${region ? ` • ${region}` : ''}${maxPrice ? ` • ${maxPrice.toLocaleString('uz-UZ')} gacha` : ''}</i>`;
 
@@ -1614,7 +2067,8 @@ export function initBot(token: string, channelPublisher: ChannelPublisher, webAp
     };
 
     const keyboard = new InlineKeyboard();
-    CATEGORIES.forEach((cat, index) => {
+    const categories = db.getCategories();
+    categories.forEach((cat, index) => {
       keyboard.text(cat.name, `cat_${cat.id}`);
       if (index % 2 === 1) keyboard.row();
     });
@@ -1653,7 +2107,7 @@ export function initBot(token: string, channelPublisher: ChannelPublisher, webAp
     await startSearch(ctx);
   });
 
-  bot.hears(['🛍 Sotish (Eʼlon berish)', 'Sotish (Eʼlon berish)', 'Sotish', '/sotish'], startSellFlow);
+  bot.hears(['🛍 Sotish', 'Sotish', '🛍 Sotish (Eʼlon berish)', 'Sotish (Eʼlon berish)', '/sotish', '/sell'], startSellFlow);
   bot.callbackQuery('start_sell', async (ctx) => {
     await ctx.answerCallbackQuery();
     await startSellFlow(ctx);
@@ -1663,7 +2117,7 @@ export function initBot(token: string, channelPublisher: ChannelPublisher, webAp
   bot.callbackQuery(/^cat_(.+)$/, async (ctx) => {
     await ctx.answerCallbackQuery();
     const catId = ctx.match[1];
-    const category = CATEGORIES.find(c => c.id === catId);
+    const category = db.getCategoryById(catId) || CATEGORIES.find(c => c.id === catId);
     if (!category) return;
 
     ctx.session.categoryId = catId;
@@ -1719,7 +2173,7 @@ export function initBot(token: string, channelPublisher: ChannelPublisher, webAp
     const fieldIndex = parseInt(ctx.match[1]);
     const optionIndexStr = ctx.match[2];
 
-    const category = CATEGORIES.find(c => c.id === ctx.session.categoryId);
+    const category = db.getCategoryById(ctx.session.categoryId || '') || CATEGORIES.find(c => c.id === ctx.session.categoryId);
     if (!category) return;
     const field = category.fields[fieldIndex];
 
@@ -2121,6 +2575,200 @@ export function initBot(token: string, channelPublisher: ChannelPublisher, webAp
       return;
     }
 
+    // Admin Add Category Name input
+    if (ctx.session.adminAction === 'wait_new_cat_name') {
+      ctx.session.adminAction = undefined;
+      const catName = text.trim();
+      if (catName.length < 2) {
+        await ctx.reply("❌ Iltimos, toʻgʻri toifa nomini yozing.");
+        return;
+      }
+      const catId = generateCategoryId(catName);
+      const newCat = {
+        id: catId,
+        name: catName,
+        icon: 'Package',
+        description: catName,
+        defaultBanner: 'https://images.unsplash.com/photo-1526170375885-4d8ecf77b99f?w=1000&q=80',
+        fields: []
+      };
+      db.addCategory(newCat);
+
+      await ctx.reply(`🎉 <b>Yangi «${escapeHtml(catName)}» toifasi muvaffaqiyatli qoʻshildi!</b>\n\nEndi unga xususiyatlar (marka, model, xotira kabi) qoʻshishingiz mumkin.`, { parse_mode: 'HTML' });
+      const kb = new InlineKeyboard()
+        .text('➕ Yangi xususiyat qoʻshish', `admin_add_field_${catId}`).row()
+        .text('⬅️ Barcha toifalar', 'admin_manage_categories');
+      await ctx.reply(`🗂 <b>Toifa: ${escapeHtml(catName)}</b>\nID: <code>${catId}</code>\nXususiyatlar soni: 0 ta`, { parse_mode: 'HTML', reply_markup: kb });
+      return;
+    }
+
+    // Admin Rename Category input
+    if (ctx.session.adminAction && ctx.session.adminAction.startsWith('wait_edit_cat_name_')) {
+      const catId = ctx.session.adminAction.replace('wait_edit_cat_name_', '');
+      ctx.session.adminAction = undefined;
+      const newName = text.trim();
+      if (newName.length < 2) {
+        await ctx.reply("❌ Nomi juda qisqa.");
+        return;
+      }
+      db.updateCategory(catId, { name: newName });
+      await ctx.reply(`✅ <b>Toifa nomi «${escapeHtml(newName)}» ga oʻzgartirildi!</b>`, { parse_mode: 'HTML' });
+      const cat = db.getCategoryById(catId);
+      const fieldsCount = cat?.fields?.length || 0;
+      const kb = new InlineKeyboard()
+        .text('✏️ Nomini tahrirlash', `admin_edit_cat_${catId}`).row()
+        .text(`⚙️ Xususiyatlar (${fieldsCount})`, `admin_cat_fields_${catId}`).row()
+        .text('⬅️ Barcha toifalar', 'admin_manage_categories');
+      await ctx.reply(`🗂 <b>${escapeHtml(newName)}</b>`, { parse_mode: 'HTML', reply_markup: kb });
+      return;
+    }
+
+    // Admin Add Field Label input
+    if (ctx.session.adminAction && ctx.session.adminAction.startsWith('wait_new_field_label_')) {
+      const catId = ctx.session.adminAction.replace('wait_new_field_label_', '');
+      ctx.session.adminAction = undefined;
+      const label = text.trim();
+      if (label.length < 2) {
+        await ctx.reply("❌ Maydon nomi juda qisqa.");
+        return;
+      }
+      ctx.session.tempFieldLabel = label;
+
+      const kb = new InlineKeyboard()
+        .text('🔘 Tanlov roʻyxati (Select)', `admin_set_field_type_${catId}_select`).row()
+        .text('✍️ Matn kiritish (Text)', `admin_set_field_type_${catId}_text`).row()
+        .text('🔢 Raqam kiritish (Number)', `admin_set_field_type_${catId}_number`).row()
+        .text('⬅️ Bekor qilish', `admin_cat_fields_${catId}`);
+
+      await ctx.reply(
+        `⚙️ <b>«${escapeHtml(label)}» XUSUSIYATI TURINI TANLANG:</b>\n\n` +
+        `• <b>🔘 Tanlov roʻyxati:</b> Foydalanuvchi tugmalarni bosib variantlardan birini tanlaydi (masalan: <i>Apple, Samsung</i> yoki <i>64GB, 128GB</i>);\n` +
+        `• <b>✍️ Matn kiritish:</b> Foydalanuvchi oʻzi matn yozadi (masalan: <i>Modeli, Ish tajribasi</i>);\n` +
+        `• <b>🔢 Raqam kiritish:</b> Faqat sonlar kiritiladi (masalan: <i>Xonalar soni, Ishlab chiqarilgan yili</i>).`,
+        { parse_mode: 'HTML', reply_markup: kb }
+      );
+      return;
+    }
+
+    // Admin Add Field Options input (for select type)
+    if (ctx.session.adminAction && ctx.session.adminAction.startsWith('wait_new_field_options_')) {
+      const catId = ctx.session.adminAction.replace('wait_new_field_options_', '');
+      ctx.session.adminAction = undefined;
+      const label = ctx.session.tempFieldLabel || 'Xususiyat';
+      const options = text.split(/[\n,]+/).map(s => s.trim()).filter(s => s.length > 0);
+
+      if (options.length === 0) {
+        await ctx.reply("❌ Hech boʻlmaganda bitta variant kiriting.");
+        return;
+      }
+
+      const fieldId = 'f_' + Date.now().toString(36);
+      db.addField(catId, {
+        id: fieldId,
+        label,
+        type: 'select',
+        options,
+        required: false
+      });
+      ctx.session.tempFieldLabel = undefined;
+
+      await ctx.reply(`🎉 <b>«${escapeHtml(label)}» xususiyati ${options.length} ta variant bilan qoʻshildi!</b>`, { parse_mode: 'HTML' });
+
+      const updatedCat = db.getCategoryById(catId);
+      const fields = updatedCat?.fields || [];
+      let catText = `⚙️ <b>«${escapeHtml(updatedCat?.name || '')}» — XUSUSIYATLARNI BOSHQARISH</b>\n\n`;
+      const kb = new InlineKeyboard();
+      fields.forEach((f) => {
+        const typeIcon = f.type === 'select' ? '🔘' : f.type === 'number' ? '🔢' : '✍️';
+        kb.text(`${typeIcon} ${f.label}`, `admin_view_field_${catId}_${f.id}`).row();
+      });
+      kb.text('➕ Yangi xususiyat qoʻshish', `admin_add_field_${catId}`).row();
+      kb.text('⬅️ Toifaga qaytish', `admin_cat_view_${catId}`);
+      await ctx.reply(catText, { parse_mode: 'HTML', reply_markup: kb });
+      return;
+    }
+
+    // Admin Edit Field Label input
+    if (ctx.session.adminAction && ctx.session.adminAction.startsWith('wait_edit_field_label_')) {
+      const parts = ctx.session.adminAction.replace('wait_edit_field_label_', '').split('_');
+      const catId = parts[0];
+      const fieldId = parts.slice(1).join('_');
+      ctx.session.adminAction = undefined;
+
+      const newLabel = text.trim();
+      if (newLabel.length < 2) {
+        await ctx.reply("❌ Nomi juda qisqa.");
+        return;
+      }
+
+      db.updateField(catId, fieldId, { label: newLabel });
+      await ctx.reply(`✅ <b>Xususiyat nomi «${escapeHtml(newLabel)}» ga oʻzgartirildi!</b>`, { parse_mode: 'HTML' });
+
+      const updatedCat = db.getCategoryById(catId);
+      const updatedField = updatedCat?.fields?.find(f => f.id === fieldId);
+      if (updatedCat && updatedField) {
+        const typeStr = updatedField.type === 'select' ? '🔘 Tanlov roʻyxati' : updatedField.type === 'number' ? '🔢 Raqam' : '✍️ Matn';
+        let fieldText = `⚙️ <b>XUSUSIYAT: ${escapeHtml(updatedField.label)}</b>\n\n`;
+        fieldText += `• Toifa: <b>${escapeHtml(updatedCat.name)}</b>\n`;
+        fieldText += `• Turi: <b>${typeStr}</b>\n`;
+        fieldText += `• Majburiyligi: <b>${updatedField.required ? 'Majburiy 🔴' : 'Ixtiyoriy 🟢'}</b>\n\n`;
+        const kb = new InlineKeyboard()
+          .text('✏️ Nomini oʻzgartirish', `admin_edit_flabel_${catId}_${fieldId}`).row()
+          .text(updatedField.required ? '🟢 Ixtiyoriy qilish' : '🔴 Majburiy qilish', `admin_toggle_freq_${catId}_${fieldId}`).row();
+        if (updatedField.type === 'select') {
+          kb.text('➕ Yangi variant qoʻshish', `admin_add_fopt_${catId}_${fieldId}`)
+            .text('🗑 Variantni oʻchirish', `admin_del_fopt_menu_${catId}_${fieldId}`).row();
+        }
+        kb.text('🗑 Ushbu xususiyatni oʻchirish', `admin_del_field_ask_${catId}_${fieldId}`).row()
+          .text('⬅️ Xususiyatlar roʻyxati', `admin_cat_fields_${catId}`);
+        await ctx.reply(fieldText, { parse_mode: 'HTML', reply_markup: kb });
+      }
+      return;
+    }
+
+    // Admin Add Options to Existing Field input
+    if (ctx.session.adminAction && ctx.session.adminAction.startsWith('wait_add_option_')) {
+      const parts = ctx.session.adminAction.replace('wait_add_option_', '').split('_');
+      const catId = parts[0];
+      const fieldId = parts.slice(1).join('_');
+      ctx.session.adminAction = undefined;
+
+      const newOpts = text.split(/[\n,]+/).map(s => s.trim()).filter(s => s.length > 0);
+      if (newOpts.length === 0) {
+        await ctx.reply("❌ Variant kiritilmadi.");
+        return;
+      }
+
+      const cat = db.getCategoryById(catId);
+      const field = cat?.fields?.find(f => f.id === fieldId);
+      if (cat && field) {
+        const merged = [...(field.options || []), ...newOpts];
+        const uniqueOpts = Array.from(new Set(merged));
+        db.updateField(catId, fieldId, { options: uniqueOpts });
+        await ctx.reply(`✅ <b>${newOpts.length} ta yangi variant qoʻshildi!</b>`, { parse_mode: 'HTML' });
+
+        const updatedCat = db.getCategoryById(catId);
+        const updatedField = updatedCat?.fields?.find(f => f.id === fieldId);
+        if (updatedCat && updatedField) {
+          let fieldText = `⚙️ <b>XUSUSIYAT: ${escapeHtml(updatedField.label)}</b>\n\n`;
+          fieldText += `• Toifa: <b>${escapeHtml(updatedCat.name)}</b>\n`;
+          fieldText += `• Mavjud variantlar (${updatedField.options?.length || 0} ta):\n`;
+          updatedField.options?.forEach((opt, idx) => {
+            fieldText += `  ${idx + 1}. <code>${escapeHtml(opt)}</code>\n`;
+          });
+          const kb = new InlineKeyboard()
+            .text('✏️ Nomini oʻzgartirish', `admin_edit_flabel_${catId}_${fieldId}`).row()
+            .text(updatedField.required ? '🟢 Ixtiyoriy qilish' : '🔴 Majburiy qilish', `admin_toggle_freq_${catId}_${fieldId}`).row()
+            .text('➕ Yangi variant qoʻshish', `admin_add_fopt_${catId}_${fieldId}`)
+            .text('🗑 Variantni oʻchirish', `admin_del_fopt_menu_${catId}_${fieldId}`).row()
+            .text('🗑 Ushbu xususiyatni oʻchirish', `admin_del_field_ask_${catId}_${fieldId}`).row()
+            .text('⬅️ Xususiyatlar roʻyxati', `admin_cat_fields_${catId}`);
+          await ctx.reply(fieldText, { parse_mode: 'HTML', reply_markup: kb });
+        }
+      }
+      return;
+    }
+
     // Admin Delete Ad Handler by Link or ID
     if (ctx.session.adminAction === 'wait_ad_delete_link') {
       ctx.session.adminAction = undefined;
@@ -2188,7 +2836,7 @@ export function initBot(token: string, channelPublisher: ChannelPublisher, webAp
     }
 
     if (step === 'category_fields') {
-      const category = CATEGORIES.find(c => c.id === ctx.session.categoryId);
+      const category = db.getCategoryById(ctx.session.categoryId || '') || CATEGORIES.find(c => c.id === ctx.session.categoryId);
       if (!category) return;
 
       const fieldIndex = ctx.session.currentFieldIndex || 0;
@@ -2373,7 +3021,7 @@ export function initBot(token: string, channelPublisher: ChannelPublisher, webAp
 
   // Helper: Save draft as pending ad
   function savePendingAd(ctx: MyContext): Ad {
-    const category = CATEGORIES.find(c => c.id === ctx.session.categoryId);
+    const category = db.getCategoryById(ctx.session.categoryId || '') || CATEGORIES.find(c => c.id === ctx.session.categoryId);
     const defaultBanner = category?.defaultBanner || 'https://images.unsplash.com/photo-1526170375885-4d8ecf77b99f?w=1000&q=80';
 
     const finalImages = (ctx.session.images && ctx.session.images.length > 0)
@@ -2662,7 +3310,7 @@ export function initBot(token: string, channelPublisher: ChannelPublisher, webAp
 
   async function executePublishAd(ctx: MyContext) {
     try {
-      const category = CATEGORIES.find(c => c.id === ctx.session.categoryId);
+      const category = db.getCategoryById(ctx.session.categoryId || '') || CATEGORIES.find(c => c.id === ctx.session.categoryId);
       const defaultBanner = category?.defaultBanner || 'https://images.unsplash.com/photo-1526170375885-4d8ecf77b99f?w=1000&q=80';
 
       const finalImages = (ctx.session.images && ctx.session.images.length > 0)

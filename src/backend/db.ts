@@ -1,6 +1,6 @@
 import fs from 'fs';
 import path from 'path';
-import { Ad, CreateAdInput, BotSettings, RequiredChannel, UserProfile } from '../shared/types';
+import { Ad, CreateAdInput, BotSettings, RequiredChannel, UserProfile, Category, FieldDefinition } from '../shared/types';
 import { CATEGORIES } from '../shared/categories';
 import { v4 as uuidv4 } from 'uuid';
 
@@ -8,6 +8,7 @@ const DB_FILE = path.join(process.cwd(), 'database.json');
 const SETTINGS_FILE = path.join(process.cwd(), 'settings.json');
 const JOIN_REQUESTS_FILE = path.join(process.cwd(), 'join_requests.json');
 const USERS_FILE = path.join(process.cwd(), 'users.json');
+const CATEGORIES_FILE = path.join(process.cwd(), 'categories.json');
 
 export const INITIAL_ADS: Ad[] = [
   {
@@ -268,12 +269,94 @@ class Database {
   private settings: BotSettings = DEFAULT_SETTINGS;
   private joinRequests: Record<string, string[]> = {}; // userId -> channelIds[]
   private users: Record<string, UserProfile> = {};
+  private categories: Category[] = [];
 
   constructor() {
     this.load();
     this.loadSettings();
     this.loadJoinRequests();
     this.loadUsers();
+    this.loadCategories();
+  }
+
+  private loadCategories() {
+    try {
+      if (fs.existsSync(CATEGORIES_FILE)) {
+        this.categories = JSON.parse(fs.readFileSync(CATEGORIES_FILE, 'utf-8'));
+        if (!Array.isArray(this.categories) || this.categories.length === 0) {
+          this.categories = CATEGORIES;
+          this.saveCategories();
+        }
+      } else {
+        this.categories = CATEGORIES;
+        this.saveCategories();
+      }
+    } catch (err) {
+      console.error('Failed to load categories:', err);
+      this.categories = CATEGORIES;
+    }
+  }
+
+  public saveCategories() {
+    try {
+      fs.writeFileSync(CATEGORIES_FILE, JSON.stringify(this.categories, null, 2), 'utf-8');
+    } catch (err) {
+      console.error('Failed to save categories:', err);
+    }
+  }
+
+  public getCategories(): Category[] {
+    return this.categories;
+  }
+
+  public getCategoryById(id: string): Category | undefined {
+    return this.categories.find(c => c.id === id);
+  }
+
+  public addCategory(cat: Category) {
+    this.categories.push(cat);
+    this.saveCategories();
+  }
+
+  public updateCategory(id: string, updates: Partial<Category>) {
+    const idx = this.categories.findIndex(c => c.id === id);
+    if (idx !== -1) {
+      this.categories[idx] = { ...this.categories[idx], ...updates };
+      this.saveCategories();
+    }
+  }
+
+  public deleteCategory(id: string) {
+    this.categories = this.categories.filter(c => c.id !== id);
+    this.saveCategories();
+  }
+
+  public addField(categoryId: string, field: FieldDefinition) {
+    const cat = this.getCategoryById(categoryId);
+    if (cat) {
+      cat.fields = cat.fields || [];
+      cat.fields.push(field);
+      this.saveCategories();
+    }
+  }
+
+  public updateField(categoryId: string, fieldId: string, updates: Partial<FieldDefinition>) {
+    const cat = this.getCategoryById(categoryId);
+    if (cat && cat.fields) {
+      const idx = cat.fields.findIndex(f => f.id === fieldId);
+      if (idx !== -1) {
+        cat.fields[idx] = { ...cat.fields[idx], ...updates };
+        this.saveCategories();
+      }
+    }
+  }
+
+  public deleteField(categoryId: string, fieldId: string) {
+    const cat = this.getCategoryById(categoryId);
+    if (cat && cat.fields) {
+      cat.fields = cat.fields.filter(f => f.id !== fieldId);
+      this.saveCategories();
+    }
   }
 
   private loadUsers() {
@@ -615,7 +698,7 @@ class Database {
     // If no images provided, assign default category banner!
     let finalImages = input.images || [];
     if (finalImages.length === 0) {
-      const cat = CATEGORIES.find(c => c.id === input.categoryId);
+      const cat = this.getCategoryById(input.categoryId) || CATEGORIES.find(c => c.id === input.categoryId);
       const banner = cat?.defaultBanner || 'https://images.unsplash.com/photo-1526170375885-4d8ecf77b99f?w=1000&q=80';
       finalImages = [banner];
     }
@@ -703,7 +786,7 @@ class Database {
   public getStats() {
     return {
       totalAds: this.ads.length,
-      categoriesCount: new Set(this.ads.map(a => a.categoryId)).size,
+      categoriesCount: this.categories.length,
       totalViews: this.ads.reduce((acc, a) => acc + (a.views || 0), 0)
     };
   }

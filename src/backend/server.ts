@@ -84,7 +84,7 @@ if (BOT_TOKEN && BOT_TOKEN !== 'YOUR_TELEGRAM_BOT_TOKEN_HERE') {
 
 // 1. Get Categories
 app.get('/api/categories', (_req, res) => {
-  res.json({ success: true, data: CATEGORIES });
+  res.json({ success: true, data: db.getCategories() });
 });
 
 // 2. Get All Ads with filters

@@ -1,6 +1,7 @@
 import { Bot, InlineKeyboard } from 'grammy';
 import { Ad } from '../shared/types';
 import { CATEGORIES } from '../shared/categories';
+import { db } from './db';
 
 export class ChannelPublisher {
   private bot: Bot | null = null;
@@ -91,7 +92,7 @@ export class ChannelPublisher {
     const webImages = ad.images || [];
 
     // Fallback banner if absolutely no image
-    const cat = CATEGORIES.find(c => c.id === ad.categoryId);
+    const cat = db.getCategoryById(ad.categoryId) || CATEGORIES.find(c => c.id === ad.categoryId);
     const defaultBanner = cat?.defaultBanner || 'https://images.unsplash.com/photo-1526170375885-4d8ecf77b99f?w=1000&q=80';
 
     // 1. If we have native Telegram photo ID (fastest, most reliable)

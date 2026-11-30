@@ -7,7 +7,7 @@ import { AdCard } from './components/AdCard';
 import { ProductSlider } from './components/ProductSlider';
 import { ProductDetailPage } from './components/ProductDetailPage';
 import { useTelegram } from './hooks/useTelegram';
-import { Ad } from '../shared/types';
+import { Ad, Category } from '../shared/types';
 import { Loader2, PlusCircle, Send, ShoppingBag } from 'lucide-react';
 
 export const App: React.FC = () => {
@@ -47,6 +47,7 @@ export const App: React.FC = () => {
   
   // Active product page state
   const [activeAd, setActiveAd] = useState<Ad | null>(null);
+  const [categories, setCategories] = useState<Category[]>([]);
   
   // Stats
   const [stats, setStats] = useState<{ totalAds: number; categoriesCount: number; totalViews: number }>({
@@ -54,6 +55,18 @@ export const App: React.FC = () => {
     categoriesCount: 0,
     totalViews: 0
   });
+
+  const fetchCategories = async () => {
+    try {
+      const res = await fetch('/api/categories');
+      const data = await res.json();
+      if (data.success && data.data) {
+        setCategories(data.data);
+      }
+    } catch (err) {
+      // ignore
+    }
+  };
 
   const fetchAds = async () => {
     try {
@@ -91,6 +104,7 @@ export const App: React.FC = () => {
   useEffect(() => {
     fetchAds();
     fetchStats();
+    fetchCategories();
   }, [selectedCategory, searchQuery, selectedRegion, sortBy]);
 
   // URL Hash router support (#ad-adId)
@@ -184,6 +198,7 @@ export const App: React.FC = () => {
                 hapticFeedback('light');
                 setSelectedCategory(id);
               }}
+              categories={categories}
             />
 
             {/* Search, Region and Sort Bar */}
