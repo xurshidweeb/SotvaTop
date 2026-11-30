@@ -150,7 +150,10 @@ export function initBot(token: string, channelPublisher: ChannelPublisher, webAp
       `Bu yerda siz har qanday tovaringizni sotishingiz, kerakli narsani qulay filtrlar bilan topishingiz hamda doʻstlaringizni taklif qilib bepul eʼlon berishingiz mumkin.\n\n` +
       `👇 <i>Pastdagi menyudan kerakli boʻlimni tanlang:</i>`;
 
+    const appUrl = (webAppUrl && webAppUrl.startsWith('https://')) ? webAppUrl : 'https://sotvatop.onrender.com';
     const inlineKb = new InlineKeyboard()
+      .webApp('🛍 Bozor / Mini Appni ochish', appUrl)
+      .row()
       .text('➕ Eʼlon berish (Sotish)', 'start_sell')
       .row()
       .text('🔎 Qidirish va Topish', 'start_search')
