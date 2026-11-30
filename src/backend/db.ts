@@ -545,6 +545,45 @@ class Database {
     return null;
   }
 
+  public getAdByChannelPostId(postId: number): Ad | null {
+    return this.ads.find(a => a.channelPostId === postId) || null;
+  }
+
+  public findAdByLinkOrId(input: string): Ad | null {
+    const raw = input.trim();
+    if (!raw) return null;
+
+    // 1. Direct ID match
+    let ad = this.ads.find(a => a.id === raw || a.id.toLowerCase() === raw.toLowerCase());
+    if (ad) return ad;
+
+    // 2. Hash in web URL: #ad-<id> or /#ad-<id>
+    const hashMatch = raw.match(/#ad-([a-zA-Z0-9_-]+)/);
+    if (hashMatch) {
+      ad = this.ads.find(a => a.id === hashMatch[1]);
+      if (ad) return ad;
+    }
+
+    // 3. Bot deep link: start=tel_<id> or start=ad_<id>
+    const deepMatch = raw.match(/start=(?:tel|ad)_([a-zA-Z0-9_-]+)/);
+    if (deepMatch) {
+      ad = this.ads.find(a => a.id === deepMatch[1]);
+      if (ad) return ad;
+    }
+
+    // 4. Channel post link: t.me/sotvatop/123 or t.me/c/1234567/123
+    const tgPostMatch = raw.match(/t\.me\/(?:[a-zA-Z0-9_]+|c\/\d+)\/(\d+)/);
+    if (tgPostMatch) {
+      const postId = parseInt(tgPostMatch[1], 10);
+      ad = this.ads.find(a => a.channelPostId === postId);
+      if (ad) return ad;
+    }
+
+    // 5. Partial ID match
+    ad = this.ads.find(a => a.id.includes(raw));
+    return ad || null;
+  }
+
   public updateAd(id: string, updates: Partial<Ad>): Ad | null {
     const ad = this.ads.find(a => a.id === id);
     if (!ad) return null;

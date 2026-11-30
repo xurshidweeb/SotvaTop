@@ -197,6 +197,24 @@ export class ChannelPublisher {
       return false;
     }
   }
+
+  /**
+   * Completely delete post from Telegram channel
+   */
+  public async deleteChannelPost(postId: number): Promise<boolean> {
+    const targetChannel = this.channelUsernameOrId || process.env.TELEGRAM_CHANNEL_ID;
+    if (!this.bot || !targetChannel || !postId) {
+      return false;
+    }
+
+    try {
+      await this.bot.api.deleteMessage(targetChannel, postId);
+      return true;
+    } catch (err: any) {
+      console.warn(`[ChannelPublisher] deleteChannelPost xatolik:`, err.message);
+      return false;
+    }
+  }
 }
 
 function buildProductHashtags(ad: Ad): string {

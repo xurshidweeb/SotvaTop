@@ -345,10 +345,74 @@ export function initBot(token: string, channelPublisher: ChannelPublisher, webAp
       .text(`💰 Eʼlon narxini oʻzgartirish`, 'admin_change_price')
       .text(`🎁 Doʻst bonusini oʻzgartirish`, 'admin_change_ref_reward').row()
       .text(`📢 Majburiy kanallar (${settings.requiredChannels.length})`, 'admin_list_channels').row()
-      .text(`➕ Yangi kanal qoʻshish`, 'admin_add_channel');
+      .text(`➕ Yangi kanal qoʻshish`, 'admin_add_channel').row()
+      .text(`🗑 Eʼlonni oʻchirish (Moderatsiya)`, 'admin_delete_ad_prompt');
 
     await ctx.reply(text, { parse_mode: 'HTML', reply_markup: kb });
   }
+
+  // Admin Delete Ad Prompt
+  bot.callbackQuery('admin_delete_ad_prompt', async (ctx) => {
+    await ctx.answerCallbackQuery();
+    ctx.session.adminAction = 'wait_ad_delete_link';
+
+    const kb = new InlineKeyboard()
+      .text('⬅️ Orqaga', 'admin_back');
+
+    await ctx.reply(
+      `🗑 <b>NOQONUNIY YOKI TAQIQLANGAN EʼLONNI OʻCHIRISH</b>\n\n` +
+      `Oʻchirmoqchi boʻlgan eʼlonning saytdagi <b>ulashish havolasini</b> (linkini), Telegram kanaldagi post havolasini yoki <b>ID raqamini</b> yuboring:\n\n` +
+      `<i>Namuna:</i>\n` +
+      `• Sayt havolasi: <code>http://localhost:5000/#ad-ad-phone-iphone15promax</code>\n` +
+      `• Telegram kanal havolasi: <code>https://t.me/sotvatop/123</code>\n` +
+      `• yoki shunchaki ID: <code>ad-phone-iphone15promax</code>\n\n` +
+      `<i>(Bot eʼlonni topib, sizdan tasdiqlashni soʻraydi va bir zumda sayt hamda kanaldan oʻchiradi)</i>`,
+      { parse_mode: 'HTML', reply_markup: kb }
+    );
+  });
+
+  // Admin confirms permanent wipe
+  bot.callbackQuery(/^admin_wipe_(.+)$/, async (ctx) => {
+    const adId = ctx.match[1];
+    await ctx.answerCallbackQuery({ text: "Oʻchirilmoqda..." });
+
+    const ad = db.getAdById(adId);
+    if (!ad) {
+      await ctx.reply("❌ Eʼlon topilmadi yoki allaqachon oʻchirilgan.");
+      return;
+    }
+
+    // 1. Delete from Telegram channel if posted
+    let channelDeleted = false;
+    if (ad.channelPostId) {
+      channelDeleted = await channelPublisher.deleteChannelPost(ad.channelPostId);
+    }
+
+    // 2. Permanently delete from database (and website API)
+    db.deleteAdPermanently(ad.id);
+
+    // 3. Notify author if available
+    if (ad.creatorUserId) {
+      try {
+        await ctx.api.sendMessage(
+          ad.creatorUserId,
+          `⚠️ <b>DIQQAT! EʼLONINGIZ OʻCHIRILDI:</b>\n\n` +
+          `Siz joylagan «<b>${escapeHtml(ad.title)}</b>» nomli eʼlon jamoat xavfsizligi, qonunchilik yoki xizmat qoidalariga zid deb topilgani sababli admin tomonidan <b>sayt va Telegram kanalidan butunlay oʻchirildi</b>.`,
+          { parse_mode: 'HTML' }
+        );
+      } catch (e: any) {
+        console.warn(`User ${ad.creatorUserId} could not be notified:`, e.message);
+      }
+    }
+
+    await ctx.reply(
+      `✅ <b>EʼLON BUTUNLAY YOʻQ QILINDI!</b>\n\n` +
+      `• 🌐 <b>Saytdan:</b> Muvaffaqiyatli oʻchirildi (boshqa koʻrinmaydi)\n` +
+      `• 📢 <b>Telegram kanaldan:</b> ${channelDeleted ? 'Post butunlay oʻchirildi' : 'Kanalda mavjud emas edi'}\n` +
+      `• ⚠️ <b>Muallif:</b> Ogohlantirish xabari yuborildi`,
+      { parse_mode: 'HTML', reply_markup: new InlineKeyboard().text('⬅️ Admin panel', 'admin_back') }
+    );
+  });
 
   bot.callbackQuery('admin_toggle_mode', async (ctx) => {
     const settings = db.getSettings();
@@ -1931,6 +1995,45 @@ export function initBot(token: string, channelPublisher: ChannelPublisher, webAp
         await ctx.reply("❌ Notoʻgʻri raqam kiritildi.");
       }
       await showAdminMenu(ctx);
+      return;
+    }
+
+    // Admin Delete Ad Handler by Link or ID
+    if (ctx.session.adminAction === 'wait_ad_delete_link') {
+      ctx.session.adminAction = undefined;
+      const ad = db.findAdByLinkOrId(text);
+      if (!ad) {
+        const kb = new InlineKeyboard()
+          .text('🔄 Qaytadan urinish', 'admin_delete_ad_prompt')
+          .text('⬅️ Admin panel', 'admin_back');
+
+        await ctx.reply(
+          `❌ <b>Eʼlon topilmadi!</b>\n\n` +
+          `Siz kiritgan havola yoki ID boʻyicha maʼlumotlar bazasidan hech qanday eʼlon topilmadi.\n` +
+          `Iltimos, havolani toʻliq nusxalang (masalan: <code>http://localhost:5000/#ad-id</code>) yoki eʼlon ID raqamini kiriting.`,
+          { parse_mode: 'HTML', reply_markup: kb }
+        );
+        return;
+      }
+
+      const priceText = `${ad.price.toLocaleString('uz-UZ')} ${ad.currency === 'USD' ? '$' : "so'm"}`;
+      const cardText =
+        `⚠️ <b>OʻCHIRILISHI KERAK BOʻLGAN EʼLON TOPILDI:</b>\n\n` +
+        `📦 <b>Nomi:</b> «${escapeHtml(ad.title)}»\n` +
+        `🆔 <b>ID:</b> <code>${ad.id}</code>\n` +
+        `💰 <b>Narxi:</b> ${priceText}\n` +
+        `📍 <b>Hudud:</b> ${ad.region}\n` +
+        `📞 <b>Telefon:</b> ${ad.phone}\n` +
+        `✈️ <b>Telegram:</b> @${ad.telegram}\n` +
+        `📢 <b>Kanal post ID:</b> ${ad.channelPostId ? ad.channelPostId : 'Kanalga chiqmagan'}\n` +
+        `Holati: <b>${ad.status || 'active'}</b>\n\n` +
+        `❗ <i>Tasdiqlasangiz, ushbu eʼlon <b>saytdan ham, Telegram kanalidan ham BUTUNLAY OʻCHIRILADI</b>.</i>`;
+
+      const kb = new InlineKeyboard()
+        .text('🗑 Ha, butunlay oʻchirilsin!', `admin_wipe_${ad.id}`).row()
+        .text('❌ Bekor qilish', 'admin_back');
+
+      await ctx.reply(cardText, { parse_mode: 'HTML', reply_markup: kb });
       return;
     }
 
