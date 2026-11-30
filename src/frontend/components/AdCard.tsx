@@ -32,7 +32,7 @@ export const AdCard: React.FC<AdCardProps> = ({ ad, onOpenDetails }) => {
   return (
     <div
       onClick={() => onOpenDetails(ad)}
-      className="group block w-full bg-white dark:bg-[#131F1F] rounded-2xl overflow-hidden border border-slate-200/80 dark:border-[#203333] shadow-sm hover:shadow-md dark:hover:shadow-teal-950/30 hover:border-amber-300 dark:hover:border-teal-700/70 transition-all duration-300 cursor-pointer select-none active:scale-98 flex flex-col justify-between"
+      className="group block w-full bg-white dark:bg-[#131F1F] rounded-2xl overflow-hidden border border-amber-200/60 dark:border-[#203333] shadow-sm hover:shadow-md hover:border-amber-400 dark:hover:border-teal-600 transition-all duration-300 cursor-pointer select-none active:scale-[0.98]"
     >
       {/* Image Container */}
       <div className="relative aspect-[1/1] w-full overflow-hidden bg-slate-100 dark:bg-slate-800">
@@ -66,47 +66,45 @@ export const AdCard: React.FC<AdCardProps> = ({ ad, onOpenDetails }) => {
         </div>
       </div>
 
-      {/* Info Container - compact Uzum Market style */}
-      <div className="p-2.5 sm:p-3.5 space-y-1 sm:space-y-1.5 flex-1 flex flex-col justify-between">
-        <div className="space-y-1">
-          {/* Price & Negotiable */}
-          <div className="flex items-baseline gap-1.5 flex-wrap">
-            <span className="text-sm sm:text-lg font-black text-teal-900 dark:text-teal-200 leading-tight">
-              {formattedPrice} {currencySign}
+      {/* Info Container - snug natural height, zero empty space */}
+      <div className="p-2 sm:p-3 space-y-1 sm:space-y-1.5">
+        {/* Price & Negotiable */}
+        <div className="flex items-baseline gap-1.5 flex-wrap">
+          <span className="text-sm sm:text-base font-black text-teal-900 dark:text-teal-200 leading-tight">
+            {formattedPrice} {currencySign}
+          </span>
+          {ad.isNegotiable && (
+            <span className="text-[9px] font-bold text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/50 px-1.5 py-0.2 rounded border border-amber-200/60 dark:border-amber-800/60">
+              Kelishiladi
             </span>
-            {ad.isNegotiable && (
-              <span className="text-[9px] sm:text-[10px] font-bold text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/50 px-1.5 py-0.2 rounded border border-amber-200/60 dark:border-amber-800/60">
-                Kelishiladi
-              </span>
-            )}
-          </div>
-
-          {/* Title (2 lines clamp) */}
-          <h3 className="font-semibold text-slate-800 dark:text-slate-100 text-xs sm:text-sm leading-snug group-hover:text-teal-700 dark:group-hover:text-teal-300 transition-colors line-clamp-2">
-            {ad.title}
-          </h3>
-
-          {/* Highlights Chips (compact) */}
-          {highlightBadges.length > 0 && (
-            <div className="flex flex-wrap gap-1 pt-0.5">
-              {highlightBadges.slice(0, 2).map((badge, idx) => (
-                <span
-                  key={idx}
-                  className="text-[9px] sm:text-[10px] font-medium text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-[#1A2C2C] border border-slate-200/60 dark:border-[#2A4040] px-1.5 py-0.5 rounded"
-                >
-                  {badge}
-                </span>
-              ))}
-            </div>
           )}
         </div>
 
+        {/* Title (2 lines clamp) */}
+        <h3 className="font-semibold text-slate-800 dark:text-slate-100 text-xs sm:text-sm leading-snug group-hover:text-teal-700 dark:group-hover:text-teal-300 transition-colors line-clamp-2">
+          {ad.title}
+        </h3>
+
+        {/* Highlights Chips (compact, natural wrap) */}
+        {highlightBadges.length > 0 && (
+          <div className="flex flex-wrap gap-1 pt-0.5">
+            {highlightBadges.slice(0, 2).map((badge, idx) => (
+              <span
+                key={idx}
+                className="text-[9px] sm:text-[10px] font-medium text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-[#1A2C2C] border border-slate-200/60 dark:border-[#2A4040] px-1.5 py-0.5 rounded"
+              >
+                {badge}
+              </span>
+            ))}
+          </div>
+        )}
+
         {/* Category Tag */}
-        <div className="pt-1 border-t border-slate-100 dark:border-[#1E3030] flex items-center justify-between text-[10px] text-slate-400">
-          <span className="truncate font-medium text-teal-700 dark:text-teal-400">
+        <div className="pt-1.5 border-t border-slate-100 dark:border-[#1E3030] flex items-center justify-between text-[10px] text-slate-400">
+          <span className="truncate font-medium text-teal-700 dark:text-teal-400 max-w-[90px] sm:max-w-[120px]">
             {ad.categoryName.replace(/^[^\s]+\s/, '')}
           </span>
-          <span className="text-[9px] text-amber-500 font-bold">
+          <span className="text-[9px] text-amber-500 dark:text-amber-400 font-bold hover:underline shrink-0">
             Batafsil &gt;
           </span>
         </div>

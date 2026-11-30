@@ -7,15 +7,15 @@ interface ProductSliderProps {
   subtitle?: string;
   ads: Ad[];
   onSelectAd: (ad: Ad) => void;
-  gradient?: 'purple' | 'teal' | 'amber';
+  gradient?: 'svt' | 'teal' | 'amber' | 'purple';
 }
 
 export const ProductSlider: React.FC<ProductSliderProps> = ({
   title = "Sizga yoqishi mumkin",
-  subtitle = "Eng sara va ommabop eʼlonlar",
+  subtitle = "«Sot va Top» tavsiya etgan eng sara eʼlonlar",
   ads,
   onSelectAd,
-  gradient = 'purple'
+  gradient = 'svt'
 }) => {
   const scrollContainerRef = useRef<HTMLDivElement>(null);
 
@@ -29,9 +29,10 @@ export const ProductSlider: React.FC<ProductSliderProps> = ({
   };
 
   const gradientStyles = {
-    purple: 'bg-gradient-to-r from-violet-600 via-purple-600 to-indigo-700 dark:from-[#2A1B4E] dark:via-[#1F1735] dark:to-[#161228]',
-    teal: 'bg-gradient-to-r from-teal-700 via-emerald-600 to-cyan-700 dark:from-[#132A2A] dark:via-[#0F2222] dark:to-[#0A1717]',
-    amber: 'bg-gradient-to-r from-amber-500 via-orange-500 to-rose-600 dark:from-[#331C0E] dark:via-[#26150B] dark:to-[#1A0E07]'
+    svt: 'bg-gradient-to-br from-[#0B4A43] via-[#0E5C53] to-[#073630] dark:from-[#0B3530] dark:via-[#092D28] dark:to-[#051C19] border border-emerald-500/30 dark:border-emerald-500/20 shadow-md shadow-emerald-950/20',
+    teal: 'bg-gradient-to-r from-teal-800 via-teal-900 to-emerald-900 dark:from-[#132A2A] dark:via-[#0F2222] dark:to-[#0A1717]',
+    amber: 'bg-gradient-to-r from-amber-600 via-orange-600 to-amber-700 dark:from-[#331C0E] dark:via-[#26150B] dark:to-[#1A0E07]',
+    purple: 'bg-gradient-to-br from-[#0B4A43] via-[#0E5C53] to-[#073630]'
   };
 
   return (

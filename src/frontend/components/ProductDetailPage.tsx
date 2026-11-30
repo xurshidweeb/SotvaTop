@@ -341,10 +341,10 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
             </span>
           </div>
 
-          {/* 2-Column Mobile & Multi-Column Desktop Grid for Recommendations */}
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2.5 sm:gap-4">
+          {/* 2-Column Mobile & Multi-Column Desktop Masonry for Recommendations */}
+          <div className="columns-2 sm:columns-3 lg:columns-4 gap-2.5 sm:gap-4 [column-fill:_balance]">
             {recommendations.map(recAd => (
-              <div key={recAd.id} className="w-full">
+              <div key={recAd.id} className="break-inside-avoid mb-2.5 sm:mb-4 inline-block w-full">
                 <AdCard
                   ad={recAd}
                   onOpenDetails={(selected) => {

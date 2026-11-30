@@ -201,10 +201,10 @@ export const App: React.FC = () => {
             {!loading && ads.length > 3 && (
               <ProductSlider
                 title="Sizga yoqishi mumkin"
-                subtitle="Eng koʻp koʻrilgan va tavsiya etilgan eʼlonlar"
+                subtitle="«Sot va Top» tavsiya etgan eng sara eʼlonlar"
                 ads={ads.slice(0, 8)}
                 onSelectAd={handleOpenAdDetail}
-                gradient="purple"
+                gradient="svt"
               />
             )}
 
@@ -218,7 +218,7 @@ export const App: React.FC = () => {
               </div>
             )}
 
-            {/* Ads 2-Column Mobile & Multi-Column Desktop Grid */}
+            {/* Ads Masonry Columns Layout: exactly 2 snug columns on mobile, 3 on tablet, 4-5 on desktop */}
             {loading ? (
               <div className="py-20 flex flex-col items-center justify-center space-y-3">
                 <Loader2 className="w-10 h-10 text-teal-600 dark:text-teal-400 animate-spin" />
@@ -248,9 +248,9 @@ export const App: React.FC = () => {
                 </a>
               </div>
             ) : (
-              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-4 xl:grid-cols-5 gap-2.5 sm:gap-4">
+              <div className="columns-2 sm:columns-3 md:columns-4 lg:columns-4 xl:columns-5 gap-2.5 sm:gap-4 [column-fill:_balance]">
                 {ads.map((ad) => (
-                  <div key={ad.id} className="w-full">
+                  <div key={ad.id} className="break-inside-avoid mb-2.5 sm:mb-4 inline-block w-full">
                     <AdCard
                       ad={ad}
                       onOpenDetails={handleOpenAdDetail}
