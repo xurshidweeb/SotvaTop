@@ -4,6 +4,7 @@ import { Banner } from './components/Banner';
 import { CategoryNav } from './components/CategoryNav';
 import { SearchBar } from './components/SearchBar';
 import { AdCard } from './components/AdCard';
+import { ProductSlider } from './components/ProductSlider';
 import { ProductDetailPage } from './components/ProductDetailPage';
 import { useTelegram } from './hooks/useTelegram';
 import { Ad } from '../shared/types';
@@ -196,7 +197,28 @@ export const App: React.FC = () => {
               totalCount={ads.length}
             />
 
-            {/* Ads Masonry Grid */}
+            {/* Uzum-style Horizontal Featured Slider ("Sizga yoqishi mumkin") */}
+            {!loading && ads.length > 3 && (
+              <ProductSlider
+                title="Sizga yoqishi mumkin"
+                subtitle="Eng koʻp koʻrilgan va tavsiya etilgan eʼlonlar"
+                ads={ads.slice(0, 8)}
+                onSelectAd={handleOpenAdDetail}
+                gradient="purple"
+              />
+            )}
+
+            {/* Section Header for Main Catalog */}
+            {!loading && ads.length > 0 && (
+              <div className="flex items-center justify-between mb-3 px-1">
+                <h3 className="text-sm sm:text-base font-extrabold text-slate-900 dark:text-slate-100 flex items-center gap-1.5">
+                  <span>🛍 Barcha eʼlonlar</span>
+                  <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">({ads.length})</span>
+                </h3>
+              </div>
+            )}
+
+            {/* Ads 2-Column Mobile & Multi-Column Desktop Grid */}
             {loading ? (
               <div className="py-20 flex flex-col items-center justify-center space-y-3">
                 <Loader2 className="w-10 h-10 text-teal-600 dark:text-teal-400 animate-spin" />
@@ -226,13 +248,9 @@ export const App: React.FC = () => {
                 </a>
               </div>
             ) : (
-              /* Pinterest-style Masonry Columns Layout:
-                 Items have natural heights; if a card has fewer details it takes only its needed height,
-                 and the card below it sits right under it with standard gap!
-              */
-              <div className="columns-1 sm:columns-2 lg:columns-3 xl:columns-4 gap-4 sm:gap-6 [column-fill:_balance]">
+              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-4 xl:grid-cols-5 gap-2.5 sm:gap-4">
                 {ads.map((ad) => (
-                  <div key={ad.id} className="break-inside-avoid mb-4 sm:mb-6 inline-block w-full">
+                  <div key={ad.id} className="w-full">
                     <AdCard
                       ad={ad}
                       onOpenDetails={handleOpenAdDetail}
