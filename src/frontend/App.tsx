@@ -1,0 +1,284 @@
+import React, { useState, useEffect } from 'react';
+import { Navbar } from './components/Navbar';
+import { Banner } from './components/Banner';
+import { CategoryNav } from './components/CategoryNav';
+import { SearchBar } from './components/SearchBar';
+import { AdCard } from './components/AdCard';
+import { ProductDetailPage } from './components/ProductDetailPage';
+import { useTelegram } from './hooks/useTelegram';
+import { Ad } from '../shared/types';
+import { Loader2, PlusCircle, Send, ShoppingBag } from 'lucide-react';
+
+export const App: React.FC = () => {
+  const { isTelegram, user, hapticFeedback } = useTelegram();
+
+  // Dark mode state with localStorage persistence
+  const [isDark, setIsDark] = useState<boolean>(() => {
+    if (typeof window !== 'undefined') {
+      const saved = localStorage.getItem('sotvatop_theme');
+      if (saved) return saved === 'dark';
+      return window.matchMedia('(prefers-color-scheme: dark)').matches;
+    }
+    return false;
+  });
+
+  useEffect(() => {
+    if (isDark) {
+      document.documentElement.classList.add('dark');
+      localStorage.setItem('sotvatop_theme', 'dark');
+    } else {
+      document.documentElement.classList.remove('dark');
+      localStorage.setItem('sotvatop_theme', 'light');
+    }
+  }, [isDark]);
+
+  const toggleTheme = () => {
+    hapticFeedback('medium');
+    setIsDark(prev => !prev);
+  };
+
+  const [ads, setAds] = useState<Ad[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [selectedCategory, setSelectedCategory] = useState('all');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [selectedRegion, setSelectedRegion] = useState('all');
+  const [sortBy, setSortBy] = useState('newest');
+  
+  // Active product page state
+  const [activeAd, setActiveAd] = useState<Ad | null>(null);
+  
+  // Stats
+  const [stats, setStats] = useState<{ totalAds: number; categoriesCount: number; totalViews: number }>({
+    totalAds: 0,
+    categoriesCount: 0,
+    totalViews: 0
+  });
+
+  const fetchAds = async () => {
+    try {
+      setLoading(true);
+      const params = new URLSearchParams();
+      if (selectedCategory && selectedCategory !== 'all') params.append('category', selectedCategory);
+      if (searchQuery.trim()) params.append('search', searchQuery.trim());
+      if (selectedRegion && selectedRegion !== 'all') params.append('region', selectedRegion);
+      if (sortBy) params.append('sort', sortBy);
+
+      const res = await fetch(`/api/ads?${params.toString()}`);
+      const data = await res.json();
+      if (data.success && data.data) {
+        setAds(data.data);
+      }
+    } catch (err) {
+      console.error("E'lonlarni yuklashda xatolik:", err);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const fetchStats = async () => {
+    try {
+      const res = await fetch('/api/stats');
+      const data = await res.json();
+      if (data.success && data.data) {
+        setStats(data.data);
+      }
+    } catch (err) {
+      // ignore
+    }
+  };
+
+  useEffect(() => {
+    fetchAds();
+    fetchStats();
+  }, [selectedCategory, searchQuery, selectedRegion, sortBy]);
+
+  // URL Hash router support (#ad-adId)
+  useEffect(() => {
+    const handleHashChange = () => {
+      const hash = window.location.hash;
+      if (hash && hash.startsWith('#ad-')) {
+        const adId = hash.replace('#ad-', '');
+        // Find in loaded ads or fetch
+        const found = ads.find(a => a.id === adId);
+        if (found) {
+          setActiveAd(found);
+        } else if (adId) {
+          fetch(`/api/ads/${adId}`)
+            .then(res => res.json())
+            .then(d => {
+              if (d.success && d.data) setActiveAd(d.data);
+            })
+            .catch(() => {});
+        }
+      } else {
+        setActiveAd(null);
+      }
+    };
+
+    handleHashChange();
+    window.addEventListener('hashchange', handleHashChange);
+    return () => window.removeEventListener('hashchange', handleHashChange);
+  }, [ads]);
+
+  const handleOpenAdDetail = (ad: Ad) => {
+    hapticFeedback('light');
+    setActiveAd(ad);
+    window.location.hash = `ad-${ad.id}`;
+
+    // Register view on server
+    fetch(`/api/ads/${ad.id}`)
+      .then(res => res.json())
+      .then(d => {
+        if (d.success && d.data) {
+          // Update view count in state
+          setAds(prev => prev.map(item => item.id === ad.id ? { ...item, views: d.data.views } : item));
+        }
+      })
+      .catch(() => {});
+  };
+
+  const handleBackToCatalog = () => {
+    hapticFeedback('light');
+    setActiveAd(null);
+    window.location.hash = '';
+  };
+
+  return (
+    <div className="min-h-screen flex flex-col bg-[#FAF8F2] dark:bg-[#0B1313] text-slate-800 dark:text-slate-100 transition-colors duration-500 selection:bg-amber-200">
+      
+      {/* Top Navbar */}
+      <Navbar
+        channelUrl="https://t.me/sotvatop"
+        instagramUrl="https://instagram.com/sotvatop"
+        botUrl="https://t.me/sotvatopbot?start=sotish"
+        isDark={isDark}
+        onToggleTheme={toggleTheme}
+      />
+
+      {/* Main Container */}
+      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+        
+        {/* CONDITIONAL VIEW: Full Product Page OR Catalog Grid */}
+        {activeAd ? (
+          /* Dedicated Product Detail Page */
+          <ProductDetailPage
+            ad={activeAd}
+            allAds={ads}
+            onBack={handleBackToCatalog}
+            onSelectAd={handleOpenAdDetail}
+          />
+        ) : (
+          /* Catalog View */
+          <>
+            {/* Banner with SOT VA TOP branding */}
+            <Banner
+              stats={stats}
+              myAdsUrl="https://t.me/sotvatopbot?start=myads"
+            />
+
+            {/* Categories Bar */}
+            <CategoryNav
+              selectedCategory={selectedCategory}
+              onSelectCategory={(id) => {
+                hapticFeedback('light');
+                setSelectedCategory(id);
+              }}
+            />
+
+            {/* Search, Region and Sort Bar */}
+            <SearchBar
+              searchQuery={searchQuery}
+              onSearchChange={setSearchQuery}
+              selectedRegion={selectedRegion}
+              onRegionChange={setSelectedRegion}
+              sortBy={sortBy}
+              onSortChange={setSortBy}
+              totalCount={ads.length}
+            />
+
+            {/* Ads Masonry Grid */}
+            {loading ? (
+              <div className="py-20 flex flex-col items-center justify-center space-y-3">
+                <Loader2 className="w-10 h-10 text-teal-600 dark:text-teal-400 animate-spin" />
+                <p className="text-sm font-semibold text-slate-500 dark:text-slate-400">
+                  Eʼlonlar yuklanmoqda...
+                </p>
+              </div>
+            ) : ads.length === 0 ? (
+              <div className="bg-white dark:bg-[#131F1F] rounded-3xl p-10 sm:p-16 text-center border border-amber-200/60 dark:border-[#203333] max-w-md mx-auto my-8 space-y-4 shadow-sm transition-colors duration-500">
+                <div className="w-16 h-16 rounded-2xl bg-amber-100 dark:bg-amber-950/50 text-amber-600 dark:text-amber-400 mx-auto flex items-center justify-center">
+                  <ShoppingBag className="w-8 h-8" />
+                </div>
+                <h3 className="text-lg font-bold text-slate-800 dark:text-slate-100">
+                  Hech qanday eʼlon topilmadi
+                </h3>
+                <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400">
+                  Ushbu qidiruv boʻyicha hozircha eʼlonlar yoʻq. Botingiz orqali birinchi boʻlib eʼlon joylashingiz mumkin!
+                </p>
+                <a
+                  href="https://t.me/sotvatopbot?start=sotish"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-2 px-5 py-3 rounded-2xl bg-amber-500 hover:bg-amber-600 text-white font-bold text-sm shadow-md transition-all"
+                >
+                  <PlusCircle className="w-4 h-4" />
+                  <span>Bot orqali eʼlon berish</span>
+                </a>
+              </div>
+            ) : (
+              /* Pinterest-style Masonry Columns Layout:
+                 Items have natural heights; if a card has fewer details it takes only its needed height,
+                 and the card below it sits right under it with standard gap!
+              */
+              <div className="columns-1 sm:columns-2 lg:columns-3 xl:columns-4 gap-4 sm:gap-6 [column-fill:_balance]">
+                {ads.map((ad) => (
+                  <div key={ad.id} className="break-inside-avoid mb-4 sm:mb-6 inline-block w-full">
+                    <AdCard
+                      ad={ad}
+                      onOpenDetails={handleOpenAdDetail}
+                    />
+                  </div>
+                ))}
+              </div>
+            )}
+          </>
+        )}
+
+      </main>
+
+      {/* Footer */}
+      <footer className="mt-16 bg-white dark:bg-[#131F1F] border-t border-amber-200/70 dark:border-[#203333] py-8 px-4 sm:px-6 lg:px-8 text-center sm:text-left transition-colors duration-500">
+        <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4">
+          <div className="flex items-center gap-3">
+            <div className="w-9 h-9 rounded-full overflow-hidden shrink-0 bg-[#108A70]">
+              <img src="/logo.jpg" alt="Logo" className="w-full h-full object-cover" />
+            </div>
+            <div>
+              <p className="font-extrabold text-teal-900 dark:text-teal-200 text-sm">
+                «Sot va Top» Savdo Ekotizimi
+              </p>
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                Telegram kanal • Telegram Bot • Mini App • Veb platforma
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-4 text-xs font-semibold text-slate-600 dark:text-slate-400">
+            <a
+              href="https://t.me/sotvatop"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-teal-700 dark:text-teal-400 hover:text-teal-800 flex items-center gap-1.5"
+            >
+              <Send className="w-3.5 h-3.5" />
+              <span>Telegram Kanalimiz</span>
+            </a>
+            <span>•</span>
+            <span>2026 Barcha huquqlar himoyalangan</span>
+          </div>
+        </div>
+      </footer>
+
+    </div>
+  );
+};

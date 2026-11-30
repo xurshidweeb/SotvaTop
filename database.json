@@ -1,0 +1,921 @@
+[
+  {
+    "title": "hamma joyi zor",
+    "categoryId": "cars",
+    "categoryName": "🚗 Avtomobillar va Transport",
+    "price": 35000000,
+    "currency": "UZS",
+    "isNegotiable": true,
+    "description": "narxiga dastoyni zor holati",
+    "attributes": {
+      "brand": "Chevrolet",
+      "model": "nexia 2",
+      "year": "2013",
+      "mileage": "350000",
+      "fuel": "Gaz (Metan)",
+      "transmission": "Mexanika",
+      "paintCondition": "Petno bor"
+    },
+    "images": [
+      "/uploads/tg-1796023950329-830410.jpg"
+    ],
+    "telegramPhotoIds": [
+      "AgACAgIAAxkBAANgaw0mjsRoxE1669JnQ1Wrlb3YmeoAAvsgaxuGyWlIshY9vPZSxfwBAAMCAAN4AAM9BA"
+    ],
+    "phone": "+998901234567",
+    "telegram": "whyego",
+    "region": "Toshkent shahri",
+    "source": "bot",
+    "creatorUserId": 6873538625,
+    "id": "ad-1796023975399-e877fd96",
+    "views": 3,
+    "status": "sold",
+    "createdAt": "2026-11-30T07:32:55.399Z",
+    "updatedAt": "2026-11-30T07:32:55.399Z",
+    "channelPostId": 10
+  },
+  {
+    "id": "ad-phone-iphone15promax",
+    "title": "iPhone 15 Pro Max Natural Titanium 256GB",
+    "categoryId": "phones",
+    "categoryName": "📱 Telefonlar va Gadjetlar",
+    "price": 950,
+    "currency": "USD",
+    "isNegotiable": true,
+    "description": "Telefon holati ideal, qirilmagan yoki urilmagan. Usta koʻrmagan, ochilmagan. Barcha funksiyalari (FaceID, TrueTone) 100% ishlaydi. Birinchi qoʻl ishlatilgan. Karobka dokumentlari toʻliq, zaryadnik kabeli bor.",
+    "attributes": {
+      "brand": "Apple iPhone",
+      "model": "15 Pro Max",
+      "batteryHealth": "89% (Original, zavod)",
+      "storage": "256 GB",
+      "condition": "Ideal (Yangi kabi, qirilmagan)",
+      "boxDocs": "Bor (Toʻliq komplekt)"
+    },
+    "images": [
+      "https://images.unsplash.com/photo-1695048133142-1a20484d2569?w=800&q=80",
+      "https://images.unsplash.com/photo-1695048065053-48ee7452e850?w=800&q=80",
+      "https://images.unsplash.com/photo-1696446701796-da61225697cc?w=800&q=80"
+    ],
+    "phone": "+998901234567",
+    "telegram": "alisher_apple",
+    "region": "Toshkent shahri",
+    "views": 843,
+    "status": "active",
+    "source": "bot",
+    "createdAt": "2026-11-27T06:56:13.992Z",
+    "updatedAt": "2026-11-30T09:48:14.994Z"
+  },
+  {
+    "id": "ad-phone-samsung-s24ultra",
+    "title": "Samsung Galaxy S24 Ultra Titanium Gray 512GB",
+    "categoryId": "phones",
+    "categoryName": "📱 Telefonlar va Gadjetlar",
+    "price": 890,
+    "currency": "USD",
+    "isNegotiable": true,
+    "description": "Galaxy S24 Ultra, AI xususiyatlari ishlaydi. 512GB katta xotira. Ekraniga qimmat plyonka tortilgan, qirilgan joyi umuman yoʻq. S-Pen qalami oʻz joyida. Karobka, original 45W zaryadnik qoʻshib beriladi.",
+    "attributes": {
+      "brand": "Samsung",
+      "model": "Galaxy S24 Ultra",
+      "batteryHealth": "96% (Zoʻr holatda)",
+      "storage": "512 GB",
+      "condition": "Ideal (Yangi kabi, qirilmagan)",
+      "boxDocs": "Bor (Toʻliq komplekt)"
+    },
+    "images": [
+      "https://images.unsplash.com/photo-1610945415295-d9bbf067e59c?w=800&q=80",
+      "https://images.unsplash.com/photo-1580910051074-3eb694886505?w=800&q=80"
+    ],
+    "phone": "+998912345678",
+    "telegram": "sardor_mobile",
+    "region": "Samarqand",
+    "views": 610,
+    "status": "active",
+    "source": "web",
+    "createdAt": "2026-11-26T22:56:13.993Z",
+    "updatedAt": "2026-11-27T10:56:13.993Z"
+  },
+  {
+    "id": "ad-phone-iphone13-midnight",
+    "title": "iPhone 13 128GB Midnight (Zavod holatda)",
+    "categoryId": "phones",
+    "categoryName": "📱 Telefonlar va Gadjetlar",
+    "price": 470,
+    "currency": "USD",
+    "isNegotiable": false,
+    "description": "Amerikanka LL/A, barcha simkartalar ishlaydi. Aybi yoʻq, hamma narsasi radnoy. Batareyka almashtirilmagan 87%. Chexol va zashitnik sovgʻa.",
+    "attributes": {
+      "brand": "Apple iPhone",
+      "model": "13",
+      "batteryHealth": "87% (Zavod)",
+      "storage": "128 GB",
+      "condition": "Yaxshi (Kichik izlari bor)",
+      "boxDocs": "Bor (Toʻliq komplekt)"
+    },
+    "images": [
+      "https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?w=800&q=80",
+      "https://images.unsplash.com/photo-1592750475338-74b7b21085ab?w=800&q=80"
+    ],
+    "phone": "+998935551122",
+    "telegram": "islom_phones",
+    "region": "Fargʻona",
+    "views": 435,
+    "status": "active",
+    "source": "bot",
+    "createdAt": "2026-11-26T16:56:13.993Z",
+    "updatedAt": "2026-11-27T10:56:13.993Z"
+  },
+  {
+    "id": "ad-phone-xiaomi14",
+    "title": "Xiaomi 14 Ultra White 512GB (Leica optika)",
+    "categoryId": "phones",
+    "categoryName": "📱 Telefonlar va Gadjetlar",
+    "price": 780,
+    "currency": "USD",
+    "isNegotiable": true,
+    "description": "Kamerafon izlaganlar uchun ayni muddao! Leica professional obektivlari, 1 dyuymli sensor. Snapdragon 8 Gen 3 protsessor. Global versiya.",
+    "attributes": {
+      "brand": "Xiaomi / Redmi / Poco",
+      "model": "14 Ultra",
+      "batteryHealth": "98%",
+      "storage": "512 GB",
+      "condition": "Ideal (Yangi kabi, qirilmagan)",
+      "boxDocs": "Bor (Toʻliq komplekt)"
+    },
+    "images": [
+      "https://images.unsplash.com/photo-1598327105666-5b89351aff97?w=800&q=80",
+      "https://images.unsplash.com/photo-1585060544812-6b45742d762f?w=800&q=80"
+    ],
+    "phone": "+998973334455",
+    "telegram": "xiaomi_market_uz",
+    "region": "Andijon",
+    "views": 320,
+    "status": "active",
+    "source": "bot",
+    "createdAt": "2026-11-26T08:56:13.993Z",
+    "updatedAt": "2026-11-27T10:56:13.993Z"
+  },
+  {
+    "id": "ad-phone-applewatch-ultra2",
+    "title": "Apple Watch Ultra 2 49mm Titanium (Orange Ocean Band)",
+    "categoryId": "phones",
+    "categoryName": "📱 Telefonlar va Gadjetlar",
+    "price": 640,
+    "currency": "USD",
+    "isNegotiable": true,
+    "description": "Titanium korpus, sapfir shisha. Batareyasi 3 kungacha yetadi. Sport va shoʻngʻish uchun mos. Karobka zaryadkasi bor.",
+    "attributes": {
+      "brand": "Apple iPhone",
+      "model": "Watch Ultra 2",
+      "batteryHealth": "100%",
+      "condition": "Ideal (Yangi kabi, qirilmagan)",
+      "boxDocs": "Bor (Toʻliq komplekt)"
+    },
+    "images": [
+      "https://images.unsplash.com/photo-1508685096489-7aacd43bd3b1?w=800&q=80",
+      "https://images.unsplash.com/photo-1546868871-7041f2a55e12?w=800&q=80"
+    ],
+    "phone": "+998909998877",
+    "telegram": "jasur_smartwatch",
+    "region": "Toshkent shahri",
+    "views": 512,
+    "status": "active",
+    "source": "bot",
+    "createdAt": "2026-11-26T02:56:13.993Z",
+    "updatedAt": "2026-11-27T10:56:13.993Z"
+  },
+  {
+    "id": "ad-car-chevrolet-gentra-2022",
+    "title": "Chevrolet Gentra 3-pozitsiya Elegant Plus 2022",
+    "categoryId": "cars",
+    "categoryName": "🚗 Avtomobillar va Transport",
+    "price": 12800,
+    "currency": "USD",
+    "isNegotiable": true,
+    "description": "Gentra 3-pozitsiya avtomat. Rangi oq. Yurgani 42 000 km halol. Kraskasi toza 100%, hech qayeriga petno tegilmagan. Moy va filtrlar vaqtida almashtirilgan. 4 ta yangi yumshoq balon, Magicar 908 pult, yaxshi chexol va 7D polik qilingan.",
+    "attributes": {
+      "brand": "Chevrolet",
+      "model": "Gentra Elegant Plus",
+      "year": 2022,
+      "mileage": "42 000 km",
+      "fuel": "Benzin",
+      "transmission": "Avtomat",
+      "paintCondition": "Toza (Kraskasi yoʻq)"
+    },
+    "images": [
+      "https://images.unsplash.com/photo-1549399542-7e3f8b79c341?w=800&q=80",
+      "https://images.unsplash.com/photo-1503376780353-7e6692767b70?w=800&q=80"
+    ],
+    "phone": "+998939876543",
+    "telegram": "jasur_avto",
+    "region": "Toshkent shahri",
+    "views": 1280,
+    "status": "active",
+    "source": "bot",
+    "createdAt": "2026-11-27T00:56:13.993Z",
+    "updatedAt": "2026-11-27T10:56:13.993Z"
+  },
+  {
+    "id": "ad-car-byd-song-plus",
+    "title": "BYD Song Plus Champion Flagship 2023 (EV 605 km)",
+    "categoryId": "cars",
+    "categoryName": "🚗 Avtomobillar va Transport",
+    "price": 26500,
+    "currency": "USD",
+    "isNegotiable": true,
+    "description": "Flagship maksimal komplektatsiya. 605 km yuradi bir zaryadda. 360 kamera, panorama lyuk, oʻrindiqlar ventilyatsiyasi bor. Kraska toza, yangi mashina. Uy uchun 7kW quvvatlagich stansiyasi sovgʻa!",
+    "attributes": {
+      "brand": "BYD",
+      "model": "Song Plus Champion EV",
+      "year": 2023,
+      "mileage": "14 000 km",
+      "fuel": "Elektr (EV)",
+      "transmission": "Avtomat",
+      "paintCondition": "Toza (Kraskasi yoʻq)"
+    },
+    "images": [
+      "https://images.unsplash.com/photo-1563720223185-11003d516935?w=800&q=80",
+      "https://images.unsplash.com/photo-1508974239320-0a029497e820?w=800&q=80"
+    ],
+    "phone": "+998977778899",
+    "telegram": "elshod_electro",
+    "region": "Toshkent shahri",
+    "views": 941,
+    "status": "active",
+    "source": "bot",
+    "createdAt": "2026-11-26T14:56:13.993Z",
+    "updatedAt": "2026-11-27T10:56:13.993Z"
+  },
+  {
+    "id": "ad-car-tracker2-redline",
+    "title": "Chevrolet Tracker 2 Premier Redline 2023 Qora",
+    "categoryId": "cars",
+    "categoryName": "🚗 Avtomobillar va Transport",
+    "price": 18700,
+    "currency": "USD",
+    "isNegotiable": true,
+    "description": "Tracker 2 Premier maksimal pozitsiya, panorama tom, avtomatik parkovka, simsiz zaryadlash. Rangi qora metallik. Kraskasi toza, 19 000 km yurgan.",
+    "attributes": {
+      "brand": "Chevrolet",
+      "model": "Tracker 2 Premier",
+      "year": 2023,
+      "mileage": "19 000 km",
+      "fuel": "Benzin",
+      "transmission": "Avtomat",
+      "paintCondition": "Toza (Kraskasi yoʻq)"
+    },
+    "images": [
+      "https://images.unsplash.com/photo-1533473359331-0135ef1b58bf?w=800&q=80",
+      "https://images.unsplash.com/photo-1511919884226-fd3cad34687c?w=800&q=80"
+    ],
+    "phone": "+998901112233",
+    "telegram": "avto_broker_uz",
+    "region": "Namangan",
+    "views": 780,
+    "status": "active",
+    "source": "bot",
+    "createdAt": "2026-11-26T04:56:13.993Z",
+    "updatedAt": "2026-11-27T10:56:13.993Z"
+  },
+  {
+    "id": "ad-car-kia-k5-2023",
+    "title": "Kia K5 GT-Line 2023 2.5 GDI Qora (Ideal holatda)",
+    "categoryId": "cars",
+    "categoryName": "🚗 Avtomobillar va Transport",
+    "price": 31000,
+    "currency": "USD",
+    "isNegotiable": true,
+    "description": "Kia K5 GT-Line toʻliq komplektatsiya. 2.5 motor kuchli va tejamkor. Panoramik tom, Harman Kardon audio tizimi, qizil koja salon. Rasmiy dilerdan olingan kafolati bor.",
+    "attributes": {
+      "brand": "Kia",
+      "model": "K5 GT-Line",
+      "year": 2023,
+      "mileage": "28 000 km",
+      "fuel": "Benzin",
+      "transmission": "Avtomat",
+      "paintCondition": "Toza (Kraskasi yoʻq)"
+    },
+    "images": [
+      "https://images.unsplash.com/photo-1617814076367-b759c7d7e738?w=800&q=80",
+      "https://images.unsplash.com/photo-1619767886558-efdc259cde1a?w=800&q=80"
+    ],
+    "phone": "+998998887766",
+    "telegram": "kia_k5_owner",
+    "region": "Toshkent shahri",
+    "views": 1122,
+    "status": "active",
+    "source": "bot",
+    "createdAt": "2026-11-25T18:56:13.993Z",
+    "updatedAt": "2026-11-27T10:56:13.993Z"
+  },
+  {
+    "id": "ad-car-onix-premier-turbo",
+    "title": "Chevrolet Onix Premier 2 Turbo 2023 Oq",
+    "categoryId": "cars",
+    "categoryName": "🚗 Avtomobillar va Transport",
+    "price": 14200,
+    "currency": "USD",
+    "isNegotiable": true,
+    "description": "1.2 Turbo motor, lyuk bor, orqa koʻrish kamerasi, oʻrindiqlar isitgichi. Holati yangidek, kraska 100% toza. Xarajati yoʻq, minib ketasiz.",
+    "attributes": {
+      "brand": "Chevrolet",
+      "model": "Onix Premier 2",
+      "year": 2023,
+      "mileage": "16 000 km",
+      "fuel": "Benzin",
+      "transmission": "Avtomat",
+      "paintCondition": "Toza (Kraskasi yoʻq)"
+    },
+    "images": [
+      "https://images.unsplash.com/photo-1541899481282-d53bffe3c35d?w=800&q=80",
+      "https://images.unsplash.com/photo-1552519507-da3b142c6e3d?w=800&q=80"
+    ],
+    "phone": "+998941234567",
+    "telegram": "onix_sotuv",
+    "region": "Buxoro",
+    "views": 642,
+    "status": "active",
+    "source": "bot",
+    "createdAt": "2026-11-25T08:56:13.993Z",
+    "updatedAt": "2026-11-27T10:56:13.993Z"
+  },
+  {
+    "id": "ad-comp-macbook-pro-m3",
+    "title": "Apple MacBook Pro 16 M3 Max (36GB RAM, 1TB SSD) Space Black",
+    "categoryId": "computers",
+    "categoryName": "💻 Kompyuterlar va Noutbuklar",
+    "price": 2850,
+    "currency": "USD",
+    "isNegotiable": true,
+    "description": "Dasturchilar, dizaynerlar va 3D montaj ustalariga eng qudratli noutbuk! 16 dyuym Liquid Retina XDR ekran 120Hz ProMotion. Tsikllar soni 32 ta, batareya 100%. Qutisi va original 140W zaryadkasi bor.",
+    "attributes": {
+      "deviceType": "Noutbuk",
+      "brand": "Apple MacBook",
+      "processor": "Apple M3 Max 14-core",
+      "ram": "36 GB",
+      "storage": "1 TB NVMe SSD",
+      "graphics": "Apple 30-core GPU"
+    },
+    "images": [
+      "https://images.unsplash.com/photo-1517336714731-489689fd1ca8?w=800&q=80",
+      "https://images.unsplash.com/photo-1611186871348-b1ce696e52c9?w=800&q=80"
+    ],
+    "phone": "+998901237788",
+    "telegram": "apple_pro_tashkent",
+    "region": "Toshkent shahri",
+    "views": 950,
+    "status": "active",
+    "source": "bot",
+    "createdAt": "2026-11-27T02:56:13.993Z",
+    "updatedAt": "2026-11-27T10:56:13.993Z"
+  },
+  {
+    "id": "ad-comp-asus-rog-strix-laptop",
+    "title": "ASUS ROG Strix G16 Gaming (i7-13650HX, RTX 4060, 16GB, 1TB SSD)",
+    "categoryId": "computers",
+    "categoryName": "💻 Kompyuterlar va Noutbuklar",
+    "price": 1250,
+    "currency": "USD",
+    "isNegotiable": true,
+    "description": "Kuchli oʻyin va dasturlash / montaj uchun noutbuk. Ekran 165Hz FHD+. RTX 4060 8GB videokarta. Klaviatura RGB yoritgichli. Olinganiga 3 oy boʻldi, deyarli yangi, korpusida nuqta ham yoʻq. Quti va barcha hujjatlari bor.",
+    "attributes": {
+      "deviceType": "Noutbuk",
+      "brand": "ASUS ROG",
+      "processor": "Intel Core i7-13650HX",
+      "ram": "16 GB",
+      "storage": "1 TB NVMe SSD",
+      "graphics": "NVIDIA GeForce RTX 4060 8GB"
+    },
+    "images": [
+      "https://images.unsplash.com/photo-1603302576837-37561b2e2302?w=800&q=80",
+      "https://images.unsplash.com/photo-1588872657578-7efd1f1555ed?w=800&q=80"
+    ],
+    "phone": "+998905556677",
+    "telegram": "it_gamer_tashkent",
+    "region": "Toshkent shahri",
+    "views": 730,
+    "status": "active",
+    "source": "bot",
+    "createdAt": "2026-11-26T09:56:13.993Z",
+    "updatedAt": "2026-11-27T10:56:13.993Z"
+  },
+  {
+    "id": "ad-comp-macbook-air-m2",
+    "title": "Apple MacBook Air 13 M2 8/256GB Midnight (Ideal)",
+    "categoryId": "computers",
+    "categoryName": "💻 Kompyuterlar va Noutbuklar",
+    "price": 790,
+    "currency": "USD",
+    "isNegotiable": true,
+    "description": "Yengil, ixcham va batareyasi 18 soatgacha yetadigan eng ommabop noutbuk. Talabalar, ofis va oʻqish uchun juda qulay. Rangi Midnight (toʻq koʻk). Holati ideal.",
+    "attributes": {
+      "deviceType": "Noutbuk",
+      "brand": "Apple MacBook",
+      "processor": "Apple M2 8-core",
+      "ram": "8 GB",
+      "storage": "256 GB SSD",
+      "graphics": "Apple 8-core GPU"
+    },
+    "images": [
+      "https://images.unsplash.com/photo-1541807084-5c52b6b3adef?w=800&q=80",
+      "https://images.unsplash.com/photo-1525547719571-a2d4ac8945e2?w=800&q=80"
+    ],
+    "phone": "+998971002030",
+    "telegram": "shaxzod_mac",
+    "region": "Samarqand",
+    "views": 520,
+    "status": "active",
+    "source": "bot",
+    "createdAt": "2026-11-25T23:56:13.993Z",
+    "updatedAt": "2026-11-27T10:56:13.993Z"
+  },
+  {
+    "id": "ad-comp-gaming-pc-setup",
+    "title": "Kuchli Oʻyin va Montaj PK (i5-13400F, RTX 3060 12GB, 32GB RAM)",
+    "categoryId": "computers",
+    "categoryName": "💻 Kompyuterlar va Noutbuklar",
+    "price": 920,
+    "currency": "USD",
+    "isNegotiable": true,
+    "description": "Toʻliq keys toʻplami: i5 13-avlod, 32GB DDR4 3200MHz, RTX 3060 12GB, M.2 NVMe 1TB SSD. Deepcool suvli sovutish, oq akvarium keys. Barcha zamonaviy oʻyinlar ultra grafikada.",
+    "attributes": {
+      "deviceType": "Stol kompyuteri (PK)",
+      "brand": "Boshqa",
+      "processor": "Intel Core i5-13400F",
+      "ram": "32 GB",
+      "storage": "1 TB NVMe SSD",
+      "graphics": "GeForce RTX 3060 12GB"
+    },
+    "images": [
+      "https://images.unsplash.com/photo-1587202372775-e229f172b9d7?w=800&q=80",
+      "https://images.unsplash.com/photo-1593640408182-31c70c8268f5?w=800&q=80"
+    ],
+    "phone": "+998934445566",
+    "telegram": "pc_custom_build",
+    "region": "Fargʻona",
+    "views": 680,
+    "status": "active",
+    "source": "bot",
+    "createdAt": "2026-11-25T10:56:13.993Z",
+    "updatedAt": "2026-11-27T10:56:13.993Z"
+  },
+  {
+    "id": "ad-appliance-lg-washing-machine",
+    "title": "LG Inverter Direct Drive 7kg Kir Yuvish Mashinasi",
+    "categoryId": "appliances",
+    "categoryName": "🧺 Maishiy texnika",
+    "price": 3600000,
+    "currency": "UZS",
+    "isNegotiable": false,
+    "description": "LG AI DD 7kg sigʻimli kir yuvish mashinasi. Inverter motor - ovozsiz va tejamkor ishlaydi. Bugʻda yuvish (Steam) rejimi bor. Holati aʼlo darajada, hech qanday nuqsoni yoʻq. Usta koʻrmagan.",
+    "attributes": {
+      "applianceType": "Kir yuvish mashinasi",
+      "brand": "LG",
+      "condition": "Aʼlo darajada",
+      "warranty": "Kafolati bor"
+    },
+    "images": [
+      "https://images.unsplash.com/photo-1626806787461-102c1bfaaea1?w=800&q=80",
+      "https://images.unsplash.com/photo-1582735689369-4fe89db7114c?w=800&q=80"
+    ],
+    "phone": "+998994445566",
+    "telegram": "techno_baraka",
+    "region": "Fargʻona",
+    "views": 480,
+    "status": "active",
+    "source": "bot",
+    "createdAt": "2026-11-26T19:56:13.994Z",
+    "updatedAt": "2026-11-27T10:56:13.994Z"
+  },
+  {
+    "id": "ad-appliance-samsung-fridge",
+    "title": "Samsung Side-by-Side 647L No-Frost Katta Sovutgich",
+    "categoryId": "appliances",
+    "categoryName": "🧺 Maishiy texnika",
+    "price": 8500000,
+    "currency": "UZS",
+    "isNegotiable": true,
+    "description": "Ikki eshikli zamonaviy Samsung xolodilnik. All-Around Cooling bir tekis sovutish tizimi, Digital Inverter motor (10 yil zavod kafolati). Rangi zanglamas poʻlat (Inox). Yangidek turibdi.",
+    "attributes": {
+      "applianceType": "Muzlatgich / Xolodilnik",
+      "brand": "Samsung",
+      "condition": "Aʼlo darajada",
+      "warranty": "Kafolati bor"
+    },
+    "images": [
+      "https://images.unsplash.com/photo-1584992236310-6edddc08acff?w=800&q=80",
+      "https://images.unsplash.com/photo-1571175443880-49e1d25b2bc5?w=800&q=80"
+    ],
+    "phone": "+998902223344",
+    "telegram": "texnika_toshkent",
+    "region": "Toshkent shahri",
+    "views": 620,
+    "status": "active",
+    "source": "bot",
+    "createdAt": "2026-11-26T12:56:13.994Z",
+    "updatedAt": "2026-11-27T10:56:13.994Z"
+  },
+  {
+    "id": "ad-appliance-artel-smarttv55",
+    "title": "Artel Smart TV 55 dyuym 4K UHD Android TV",
+    "categoryId": "appliances",
+    "categoryName": "🧺 Maishiy texnika",
+    "price": 3200000,
+    "currency": "UZS",
+    "isNegotiable": true,
+    "description": "55 talik ramkasiz katta televizor. 4K Ultra HD tiniq tasvir, Android TV operatsion tizimi (YouTube, Allplay, Kinopoisk va boshqa ilovalar muammosiz ishlaydi). Ovozli boshqaruvli pult.",
+    "attributes": {
+      "applianceType": "Televizor",
+      "brand": "Artel",
+      "condition": "Aʼlo darajada",
+      "warranty": "Kafolati bor"
+    },
+    "images": [
+      "https://images.unsplash.com/photo-1593359677879-a4bb92f829d1?w=800&q=80",
+      "https://images.unsplash.com/photo-1461151304267-38535e780c79?w=800&q=80"
+    ],
+    "phone": "+998913337799",
+    "telegram": "artel_savdo",
+    "region": "Andijon",
+    "views": 740,
+    "status": "active",
+    "source": "bot",
+    "createdAt": "2026-11-25T20:56:13.994Z",
+    "updatedAt": "2026-11-27T10:56:13.994Z"
+  },
+  {
+    "id": "ad-appliance-midea-ac",
+    "title": "Midea Inverter 12-talik Konditsioner (Wi-Fi Boshqaruv)",
+    "categoryId": "appliances",
+    "categoryName": "🧺 Maishiy texnika",
+    "price": 4100000,
+    "currency": "UZS",
+    "isNegotiable": true,
+    "description": "Qishda -20 darajada ham issiq beradi, yozda kuchli sovutadi. Freon R32 ekologik va tejamkor. Telefonda Wi-Fi orqali boshqarish mumkin. Trubalari va kronshteyni qoʻshib beriladi.",
+    "attributes": {
+      "applianceType": "Konditsioner",
+      "brand": "Boshqa",
+      "condition": "Yangi",
+      "warranty": "3 yil kafolat"
+    },
+    "images": [
+      "https://images.unsplash.com/photo-1621905251189-08b45d6a269e?w=800&q=80",
+      "https://images.unsplash.com/photo-1585771724684-38269d6639fd?w=800&q=80"
+    ],
+    "phone": "+998931110022",
+    "telegram": "iqlim_servis",
+    "region": "Buxoro",
+    "views": 430,
+    "status": "active",
+    "source": "bot",
+    "createdAt": "2026-11-25T06:56:13.994Z",
+    "updatedAt": "2026-11-27T10:56:13.994Z"
+  },
+  {
+    "id": "ad-furniture-kitchen-mdf",
+    "title": "Zamonaviy Oshxona Mebeli (MDF Akril) 3.2 metr",
+    "categoryId": "furniture",
+    "categoryName": "🛋 Uy jihozlari va Mebellar",
+    "price": 7500000,
+    "currency": "UZS",
+    "isNegotiable": true,
+    "description": "Yangi oshxona garnituri. Oʻlchami 3.2 metr. Yuqori sifatli MDF akril qoplamali fasad. Blum mexanizmlari, dovodchiklari bilan yumshoq yopiladi. Toshkent boʻylab yetkazib berish va oʻrnatish bepul!",
+    "attributes": {
+      "furnitureType": "Oshxona mebeli (Kuxonniy garnitur)",
+      "material": "MDF Akril, Blum furnitura",
+      "dimensions": "3.20 metr",
+      "condition": "Yangi (Buyurtma asosida / Doʻkondan)"
+    },
+    "images": [
+      "https://images.unsplash.com/photo-1556911220-e15b29be8c8f?w=800&q=80",
+      "https://images.unsplash.com/photo-1556909212-d5b604d0c90d?w=800&q=80",
+      "https://images.unsplash.com/photo-1600585154340-be6161a56a0c?w=800&q=80"
+    ],
+    "phone": "+998971112233",
+    "telegram": "mebel_luxury_uz",
+    "region": "Samarqand",
+    "views": 520,
+    "status": "active",
+    "source": "web",
+    "createdAt": "2026-11-26T20:56:13.994Z",
+    "updatedAt": "2026-11-27T10:56:13.994Z"
+  },
+  {
+    "id": "ad-furniture-corner-sofa",
+    "title": "Katta L-Shaklli Burchak Divan (Ochiladigan + Yotoq)",
+    "categoryId": "furniture",
+    "categoryName": "🛋 Uy jihozlari va Mebellar",
+    "price": 4800000,
+    "currency": "UZS",
+    "isNegotiable": true,
+    "description": "Oʻlchami 3.0 x 1.8 metr. Yumshoq Turkiya matosi (antivandal, suv oʻtkazmaydi, tozalash oson). Ichida keng choyshab yashigi bor, ochilganda 2 kishilik keng karavot boʻladi.",
+    "attributes": {
+      "furnitureType": "Yumshoq mebel (Divan / Kreslo)",
+      "material": "Turkiya velur matosi, quruq qaragʻay karkas",
+      "dimensions": "300x180 sm",
+      "condition": "Yangi"
+    },
+    "images": [
+      "https://images.unsplash.com/photo-1555041469-a586c61ea9bc?w=800&q=80",
+      "https://images.unsplash.com/photo-1493663284031-b7e3aefcae8e?w=800&q=80"
+    ],
+    "phone": "+998908889900",
+    "telegram": "divan_olami",
+    "region": "Toshkent shahri",
+    "views": 890,
+    "status": "active",
+    "source": "bot",
+    "createdAt": "2026-11-26T10:56:13.994Z",
+    "updatedAt": "2026-11-27T10:56:13.994Z"
+  },
+  {
+    "id": "ad-furniture-bedroom-set",
+    "title": "Premium Yotoqxona Toʻplami (Spalniy garnitur + Matras)",
+    "categoryId": "furniture",
+    "categoryName": "🛋 Uy jihozlari va Mebellar",
+    "price": 11000000,
+    "currency": "UZS",
+    "isNegotiable": true,
+    "description": "Toʻplam ichida: 2 kishilik karavot (180x200), katta 6 eshikli shkaf, termo (tryumo) oynasi va 2 ta tumbushka. Zich ortopedik matras qoʻshib beriladi. Klassik uslub.",
+    "attributes": {
+      "furnitureType": "Yotoqxona mebeli (Spalniy)",
+      "material": "Rossiya laminat + MDF fasad",
+      "dimensions": "Karavot 180x200 sm",
+      "condition": "Yangi"
+    },
+    "images": [
+      "https://images.unsplash.com/photo-1616046229478-9901c5536a45?w=800&q=80",
+      "https://images.unsplash.com/photo-1505693416388-ac5ce068fe85?w=800&q=80"
+    ],
+    "phone": "+998937776655",
+    "telegram": "shaxzoda_mebel",
+    "region": "Namangan",
+    "views": 670,
+    "status": "active",
+    "source": "bot",
+    "createdAt": "2026-11-25T16:56:13.994Z",
+    "updatedAt": "2026-11-27T10:56:13.994Z"
+  },
+  {
+    "id": "ad-real-estate-apartment-yunusabad",
+    "title": "Yunusobod 14-mavzeda 3 xonali Kvartira (Novostroyka 85 m²)",
+    "categoryId": "realestate",
+    "categoryName": "🏠 Koʻchmas mulk",
+    "price": 88000,
+    "currency": "USD",
+    "isNegotiable": true,
+    "description": "Yunusobod 14-mavze, metrosi yaqin. 9 qavatli gʻishtli bino, 5-qavat. Yangi sifatli evroremont qilingan, hech kim yashamagan. Isitish tizimi (dvuxkonturniy kotyol), issiq pol. Hujjatlari joyida, notariusga tayyor.",
+    "attributes": {
+      "dealType": "Sotiladi",
+      "propertyType": "Yangi bino (Novostroyka)",
+      "rooms": "3 xona",
+      "area": "85 m²",
+      "floor": "5-qavat, 9 qavatli",
+      "renovation": "Evroremont"
+    },
+    "images": [
+      "https://images.unsplash.com/photo-1502672260266-1c1ef2d93688?w=800&q=80",
+      "https://images.unsplash.com/photo-1560448204-e02f11c3d0e2?w=800&q=80",
+      "https://images.unsplash.com/photo-1600585154340-be6161a56a0c?w=800&q=80"
+    ],
+    "phone": "+998933332211",
+    "telegram": "rieltor_tashkent",
+    "region": "Toshkent shahri",
+    "views": 1450,
+    "status": "active",
+    "source": "bot",
+    "createdAt": "2026-11-26T18:56:13.994Z",
+    "updatedAt": "2026-11-27T10:56:13.994Z"
+  },
+  {
+    "id": "ad-real-estate-chilonzor-2room",
+    "title": "Chilonzor 9-mavze, 2 xonali toza kvartira (Metrogacha 5 min)",
+    "categoryId": "realestate",
+    "categoryName": "🏠 Koʻchmas mulk",
+    "price": 49500,
+    "currency": "USD",
+    "isNegotiable": true,
+    "description": "Chilonzor 9-mavze, Mirzo Ulugʻbek metrosiga yaqin. 4 qavatli domning 2-qavati. Xonalari alohida (razdelniy), santexnika va elektroprovodkalar yangilangan. Balkon 2x6 metr.",
+    "attributes": {
+      "dealType": "Sotiladi",
+      "propertyType": "Ikkilamchi bozor (Vtorichka)",
+      "rooms": "2 xona",
+      "area": "52 m²",
+      "floor": "2-qavat, 4 qavatli",
+      "renovation": "Oʻrtacha"
+    },
+    "images": [
+      "https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?w=800&q=80",
+      "https://images.unsplash.com/photo-1502005229762-ee1b2b814a09?w=800&q=80"
+    ],
+    "phone": "+998901239900",
+    "telegram": "chilonzor_kvartira",
+    "region": "Toshkent shahri",
+    "views": 1120,
+    "status": "active",
+    "source": "bot",
+    "createdAt": "2026-11-25T22:56:13.994Z",
+    "updatedAt": "2026-11-27T10:56:13.994Z"
+  },
+  {
+    "id": "ad-real-estate-samarkand-yard",
+    "title": "Samarqand shahrida 6 sotixli yangi Hovli uy (Siyob bozori yaqin)",
+    "categoryId": "realestate",
+    "categoryName": "🏠 Koʻchmas mulk",
+    "price": 135000,
+    "currency": "USD",
+    "isNegotiable": true,
+    "description": "Katta oila uchun shinam hovli. 6 xona, 2 ta oshxona, 3 ta sanuzel. Hovlisida mevali daraxtlar, tapchan, avtomashinalar uchun naves mavjud. Gaz, svet, suvdan uzilish yoʻq.",
+    "attributes": {
+      "dealType": "Sotiladi",
+      "propertyType": "Hovli uy / Kottedj",
+      "rooms": "6 xona",
+      "area": "280 m² (6 sotix)",
+      "floor": "2 qavatli",
+      "renovation": "Evroremont"
+    },
+    "images": [
+      "https://images.unsplash.com/photo-1580587771525-78b9dba3b914?w=800&q=80",
+      "https://images.unsplash.com/photo-1512917774080-9991f1c4c750?w=800&q=80"
+    ],
+    "phone": "+998915554433",
+    "telegram": "samarkand_dom",
+    "region": "Samarqand",
+    "views": 890,
+    "status": "active",
+    "source": "bot",
+    "createdAt": "2026-11-25T03:56:13.994Z",
+    "updatedAt": "2026-11-27T10:56:13.994Z"
+  },
+  {
+    "id": "ad-job-smm-specialist",
+    "title": "Tajribali SMM Mutaxassis va Kontent-Menejer kerak",
+    "categoryId": "jobs",
+    "categoryName": "💼 Ish va Xodimlar",
+    "price": 6000000,
+    "currency": "UZS",
+    "isNegotiable": true,
+    "description": "Rivojlanayotgan kiyim-kechak brendiga kreativ SMM mutaxassis qidirmoqdamiz. Vazifalar: Reels/TikTok ssenariylar yozish, vizual kontent tayyorlash, targeting reklama yoqish. Tajriba kamida 1 yil.",
+    "attributes": {
+      "jobType": "Xodim kerak (Vakansiya)",
+      "profession": "SMM mutaxassis",
+      "salary": "5 000 000 - 8 000 000 soʻm",
+      "workSchedule": "Moslashuvchan (Gibrid / Ofis)",
+      "requirements": "Portfolio va kamida 1 yillik tajriba"
+    },
+    "images": [
+      "https://images.unsplash.com/photo-1551836022-d5d88e9218df?w=800&q=80",
+      "https://images.unsplash.com/photo-1531403009284-440f080d1e12?w=800&q=80"
+    ],
+    "phone": "+998901114477",
+    "telegram": "hr_brand_uz",
+    "region": "Toshkent shahri",
+    "views": 920,
+    "status": "active",
+    "source": "bot",
+    "createdAt": "2026-11-26T23:56:13.994Z",
+    "updatedAt": "2026-11-27T10:56:13.994Z"
+  },
+  {
+    "id": "ad-job-frontend-developer",
+    "title": "Middle Frontend Dasturchi (React, TypeScript, Tailwind)",
+    "categoryId": "jobs",
+    "categoryName": "💼 Ish va Xodimlar",
+    "price": 12000000,
+    "currency": "UZS",
+    "isNegotiable": true,
+    "description": "IT kompaniyamizga React va Next.js boʻyicha kamida 2 yil tajribaga ega Middle dasturchi kerak. Qulay ofis, bepul tushlik va doʻstona jamoa. Masofaviy (remote) ishlash imkoni ham bor.",
+    "attributes": {
+      "jobType": "Xodim kerak (Vakansiya)",
+      "profession": "Dasturchi (Developer)",
+      "salary": "10 000 000 - 15 000 000 soʻm",
+      "workSchedule": "Toʻliq ish kuni (Full-time)",
+      "requirements": "React, TypeScript, REST API, Git"
+    },
+    "images": [
+      "https://images.unsplash.com/photo-1498050108023-c5249f4df085?w=800&q=80",
+      "https://images.unsplash.com/photo-1571171637578-41bc2dd41cd2?w=800&q=80"
+    ],
+    "phone": "+998971239876",
+    "telegram": "it_recruiter_tashkent",
+    "region": "Toshkent shahri",
+    "views": 750,
+    "status": "active",
+    "source": "bot",
+    "createdAt": "2026-11-26T06:56:13.994Z",
+    "updatedAt": "2026-11-27T10:56:13.994Z"
+  },
+  {
+    "id": "ad-job-sales-consultant",
+    "title": "Elektronika va Gadjetlar Doʻkoniga Sotuvchi-Konsultant",
+    "categoryId": "jobs",
+    "categoryName": "💼 Ish va Xodimlar",
+    "price": 4500000,
+    "currency": "UZS",
+    "isNegotiable": true,
+    "description": "Mijozlarga xushmuomala xizmat koʻrsatish, tovarlarni tavsiya qilish. Oylik maosh + sotuvdan foiz (KPI bonuslari). Ish oʻrganish davri toʻlanadi.",
+    "attributes": {
+      "jobType": "Xodim kerak (Vakansiya)",
+      "profession": "Sotuvchi-konsultant",
+      "salary": "4 000 000 + bonuslar",
+      "workSchedule": "Smenali jadval (2/2)",
+      "requirements": "Xushmuomalalik, masʼuliyat"
+    },
+    "images": [
+      "https://images.unsplash.com/photo-1556742049-0a67e557224f?w=800&q=80",
+      "https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=800&q=80"
+    ],
+    "phone": "+998939991122",
+    "telegram": "gadget_hr_uz",
+    "region": "Fargʻona",
+    "views": 580,
+    "status": "active",
+    "source": "bot",
+    "createdAt": "2026-11-25T13:56:13.994Z",
+    "updatedAt": "2026-11-27T10:56:13.994Z"
+  },
+  {
+    "id": "ad-service-home-renovation",
+    "title": "Kvartira va Uylarni Sifatli Evroremont Qilish (Kalitgacha)",
+    "categoryId": "services",
+    "categoryName": "🔧 Xizmatlar va Ustalar",
+    "price": 150000,
+    "currency": "UZS",
+    "isNegotiable": true,
+    "description": "12 yillik tajribaga ega usta brigadasi. Kafel, gipsokarton, malyarka, emulsiya, oboy va laminat ishlari. Ishimizga shartnoma asosida rasmiy kafolat beramiz. Smetani chiqarish bepul!",
+    "attributes": {
+      "serviceType": "Qurilish va taʼmirlash (Remont)",
+      "experience": "12 yillik tajriba",
+      "guarantee": "Kafolati bor (Shartnoma bilan)",
+      "pricingType": "Kvadrat metriga (150 000 soʻmdan)"
+    },
+    "images": [
+      "https://images.unsplash.com/photo-1581092160607-ee22621dd758?w=800&q=80",
+      "https://images.unsplash.com/photo-1503387762-592deb58ef4e?w=800&q=80"
+    ],
+    "phone": "+998907773344",
+    "telegram": "usta_evroremont",
+    "region": "Toshkent shahri",
+    "views": 1100,
+    "status": "active",
+    "source": "bot",
+    "createdAt": "2026-11-26T17:56:13.994Z",
+    "updatedAt": "2026-11-27T10:56:13.994Z"
+  },
+  {
+    "id": "ad-service-cargo-transport",
+    "title": "Yuk Tashish va Koʻchirish Xizmati (Labo, Porter, Gazel)",
+    "categoryId": "services",
+    "categoryName": "🔧 Xizmatlar va Ustalar",
+    "price": 120000,
+    "currency": "UZS",
+    "isNegotiable": true,
+    "description": "Shahar boʻylab va viloyatlarga yuk tashish xizmati. Mebel, maishiy texnika va qurilish mollarini avaylab yetkazib beramiz. Baquvvat yukchilar (gruzchik) xizmati ham mavjud.",
+    "attributes": {
+      "serviceType": "Yuk tashish va logistika",
+      "experience": "8 yil",
+      "guarantee": "Yuk xavfsizligi kafolatlangan",
+      "pricingType": "Reysiga / Soatiga kelishiladi"
+    },
+    "images": [
+      "https://images.unsplash.com/photo-1601584115197-04ecc0da31d7?w=800&q=80",
+      "https://images.unsplash.com/photo-1519003722824-194d4455a60c?w=800&q=80"
+    ],
+    "phone": "+998912228899",
+    "telegram": "tezkor_yuk_uz",
+    "region": "Toshkent shahri",
+    "views": 790,
+    "status": "active",
+    "source": "bot",
+    "createdAt": "2026-11-26T00:56:13.994Z",
+    "updatedAt": "2026-11-27T10:56:13.994Z"
+  },
+  {
+    "id": "ad-service-plumbing",
+    "title": "Professional Santexnik: Tyopliy Pol, Kotyol va Trubalar",
+    "categoryId": "services",
+    "categoryName": "🔧 Xizmatlar va Ustalar",
+    "price": 200000,
+    "currency": "UZS",
+    "isNegotiable": true,
+    "description": "Issiq pol (tyopliy pol), dvuxtkonturniy kotyol oʻrnatish, kanalizatsiya va vodoprovod trubalarini almashtirish. Sifatli materiallarni tanlashda yordam beramiz. 24/7 chaqiruvga boriladi.",
+    "attributes": {
+      "serviceType": "Santexnika va isitish",
+      "experience": "10 yil",
+      "guarantee": "100% kafolat",
+      "pricingType": "Nuqtasiga / Ish hajmiga qarab"
+    },
+    "images": [
+      "https://images.unsplash.com/photo-1584622650111-993a426fbf0a?w=800&q=80",
+      "https://images.unsplash.com/photo-1504307651254-35680f356dfd?w=800&q=80"
+    ],
+    "phone": "+998934441188",
+    "telegram": "usta_santexnik_uz",
+    "region": "Samarqand",
+    "views": 630,
+    "status": "active",
+    "source": "bot",
+    "createdAt": "2026-11-25T08:56:13.994Z",
+    "updatedAt": "2026-11-27T10:56:13.994Z"
+  }
+]

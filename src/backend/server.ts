@@ -1,0 +1,260 @@
+import express from 'express';
+import cors from 'cors';
+import dotenv from 'dotenv';
+import path from 'path';
+import fs from 'fs';
+import multer from 'multer';
+import { db } from './db';
+import { CATEGORIES } from '../shared/categories';
+import { ChannelPublisher } from './channelPublisher';
+import { initBot } from './bot';
+import { optimizeAndSaveImage } from './imageOptimizer';
+
+dotenv.config();
+
+const app = express();
+const PORT = process.env.PORT || 5000;
+const UPLOAD_DIR = path.join(process.cwd(), 'uploads');
+
+if (!fs.existsSync(UPLOAD_DIR)) {
+  fs.mkdirSync(UPLOAD_DIR, { recursive: true });
+}
+
+// Multer storage for image uploads
+const storage = multer.diskStorage({
+  destination: (_req, _file, cb) => {
+    cb(null, UPLOAD_DIR);
+  },
+  filename: (_req, file, cb) => {
+    const ext = path.extname(file.originalname);
+    const safeName = `${Date.now()}-${Math.round(Math.random() * 1e9)}${ext}`;
+    cb(null, safeName);
+  }
+});
+
+const upload = multer({
+  storage,
+  limits: { fileSize: 10 * 1024 * 1024 }, // 10MB per file
+  fileFilter: (_req, file, cb) => {
+    if (file.mimetype.startsWith('image/')) {
+      cb(null, true);
+    } else {
+      cb(new Error("Faqat fotosuratlar (rasmlar) qabul qilinadi! Video yoki boshqa fayllar taqiqlanadi."));
+    }
+  }
+});
+
+app.use(cors());
+app.use(express.json());
+app.use('/uploads', express.static(UPLOAD_DIR));
+app.use('/public', express.static(path.join(process.cwd(), 'public')));
+
+// Channel publisher & Telegram Bot initialization
+const channelPublisher = new ChannelPublisher(null, process.env.TELEGRAM_CHANNEL_ID);
+
+const BOT_TOKEN = process.env.TELEGRAM_BOT_TOKEN;
+const WEBAPP_URL = process.env.WEBAPP_URL || `http://localhost:${PORT}`;
+
+let botInstance: any = null;
+
+if (BOT_TOKEN && BOT_TOKEN !== 'YOUR_TELEGRAM_BOT_TOKEN_HERE') {
+  try {
+    botInstance = initBot(BOT_TOKEN, channelPublisher, WEBAPP_URL);
+    channelPublisher.setBot(botInstance);
+    botInstance.start({
+      onStart: (botInfo: any) => {
+        console.log(`🤖 Telegram Bot @${botInfo.username} muvaffaqiyatli ishga tushdi!`);
+      }
+    }).catch((err: any) => {
+      console.error("[Bot Start Error]:", err.message || err);
+      setTimeout(() => {
+        botInstance?.start({
+          onStart: (botInfo: any) => console.log(`🤖 Telegram Bot @${botInfo.username} qayta ishga tushdi!`)
+        }).catch((e: any) => console.error("[Bot Retry Error]:", e.message));
+      }, 3000);
+    });
+  } catch (err) {
+    console.error("Telegram botni ishga tushirishda xatolik:", err);
+  }
+} else {
+  console.log("ℹ️ TELEGRAM_BOT_TOKEN .env faylida o'rnatilmagan. Bot simulyatsiya rejimida ishlaydi.");
+}
+
+// REST API Endpoints
+
+// 1. Get Categories
+app.get('/api/categories', (_req, res) => {
+  res.json({ success: true, data: CATEGORIES });
+});
+
+// 2. Get All Ads with filters
+app.get('/api/ads', (req, res) => {
+  try {
+    const { category, search, region, minPrice, maxPrice, sort } = req.query;
+
+    const ads = db.getAllAds({
+      categoryId: category ? String(category) : undefined,
+      search: search ? String(search) : undefined,
+      region: region ? String(region) : undefined,
+      minPrice: minPrice ? Number(minPrice) : undefined,
+      maxPrice: maxPrice ? Number(maxPrice) : undefined,
+      sort: sort as any
+    });
+
+    res.json({ success: true, count: ads.length, data: ads });
+  } catch (err: any) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+// 3. Get Single Ad by ID
+app.get('/api/ads/:id', (req, res) => {
+  try {
+    const ad = db.getAdById(req.params.id);
+    if (!ad) {
+      return res.status(404).json({ success: false, error: "E'lon topilmadi" });
+    }
+    res.json({ success: true, data: ad });
+  } catch (err: any) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+// 4. Create New Ad (Web & Mini App)
+app.post('/api/ads', async (req, res) => {
+  try {
+    const input = req.body;
+
+    // Validation
+    if (!input.images || input.images.length < 3) {
+      return res.status(400).json({
+        success: false,
+        error: "E'lon yaratish uchun kamida 3 ta rasm yuklash shart!"
+      });
+    }
+
+    if (input.images.length > 7) {
+      return res.status(400).json({
+        success: false,
+        error: "Ko'pi bilan 7 ta rasm yuklash mumkin!"
+      });
+    }
+
+    if (!input.phone || !input.telegram) {
+      return res.status(400).json({
+        success: false,
+        error: "Telefon raqami va Telegram profili kiritilishi majburiy!"
+      });
+    }
+
+    const createdAd = db.createAd({
+      ...input,
+      source: input.source || 'web'
+    });
+
+    // Broadcast to Telegram Channel asynchronously
+    channelPublisher.publishToChannel(createdAd, `${WEBAPP_URL}/#ad-${createdAd.id}`)
+      .then(postId => {
+        if (postId) {
+          db.updateChannelPostId(createdAd.id, postId);
+        }
+      })
+      .catch(err => {
+        console.error("Kanalga yuborishda xatolik:", err);
+      });
+
+    res.status(201).json({ success: true, data: createdAd });
+  } catch (err: any) {
+    res.status(400).json({ success: false, error: err.message });
+  }
+});
+
+// 4.1 Update Ad (Web & API)
+app.put('/api/ads/:id', async (req, res) => {
+  try {
+    const updated = db.updateAd(req.params.id, req.body);
+    if (!updated) {
+      return res.status(404).json({ success: false, error: "E'lon topilmadi" });
+    }
+
+    // Update in Telegram channel if it was posted there
+    if (updated.channelPostId) {
+      channelPublisher.updateChannelPost(updated, `${WEBAPP_URL}/#ad-${updated.id}`)
+        .catch(e => console.warn("[Server] updateChannelPost failed:", e.message));
+    }
+
+    res.json({ success: true, data: updated });
+  } catch (err: any) {
+    res.status(400).json({ success: false, error: err.message });
+  }
+});
+
+// 4.2 Delete / Mark Ad as Sold (Web & API)
+app.delete('/api/ads/:id', async (req, res) => {
+  try {
+    const ad = db.getAdById(req.params.id);
+    if (!ad) {
+      return res.status(404).json({ success: false, error: "E'lon topilmadi" });
+    }
+
+    db.deleteUserAd(req.params.id);
+
+    // Update channel post to mark as sold
+    if (ad.channelPostId) {
+      channelPublisher.markChannelPostAsSold(ad)
+        .catch(e => console.warn("[Server] markChannelPostAsSold failed:", e.message));
+    }
+
+    res.json({ success: true, message: "E'lon muvaffaqiyatli o'chirildi (sotildi)" });
+  } catch (err: any) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+// 5. Upload multiple images with automatic compression & optimization
+app.post('/api/upload', upload.array('images', 7), async (req, res) => {
+  try {
+    const files = req.files as Express.Multer.File[];
+    if (!files || files.length === 0) {
+      return res.status(400).json({ success: false, error: "Hech qanday rasm yuklanmadi" });
+    }
+
+    const host = req.get('host');
+    const protocol = req.protocol;
+    const urls: string[] = [];
+
+    for (const f of files) {
+      try {
+        const buffer = await fs.promises.readFile(f.path);
+        const opt = await optimizeAndSaveImage(buffer, 'web');
+        await fs.promises.unlink(f.path).catch(() => {});
+        urls.push(`${protocol}://${host}${opt.webUrl}`);
+      } catch (e) {
+        urls.push(`${protocol}://${host}/uploads/${f.filename}`);
+      }
+    }
+
+    res.json({ success: true, count: urls.length, urls });
+  } catch (err: any) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+// 6. Statistics
+app.get('/api/stats', (_req, res) => {
+  const stats = db.getStats();
+  res.json({ success: true, data: stats });
+});
+
+// Serve Frontend in Production or if built
+const DIST_PATH = path.join(process.cwd(), 'dist');
+if (fs.existsSync(DIST_PATH)) {
+  app.use(express.static(DIST_PATH));
+  app.use((_req, res) => {
+    res.sendFile(path.join(DIST_PATH, 'index.html'));
+  });
+}
+
+app.listen(PORT, () => {
+  console.log(`🚀 «Sot va Top» API serveri http://localhost:${PORT} manzilida ishlamoqda`);
+});

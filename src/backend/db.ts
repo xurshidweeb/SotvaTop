@@ -1,0 +1,667 @@
+import fs from 'fs';
+import path from 'path';
+import { Ad, CreateAdInput, BotSettings, RequiredChannel, UserProfile } from '../shared/types';
+import { CATEGORIES } from '../shared/categories';
+import { v4 as uuidv4 } from 'uuid';
+
+const DB_FILE = path.join(process.cwd(), 'database.json');
+const SETTINGS_FILE = path.join(process.cwd(), 'settings.json');
+const JOIN_REQUESTS_FILE = path.join(process.cwd(), 'join_requests.json');
+const USERS_FILE = path.join(process.cwd(), 'users.json');
+
+export const INITIAL_ADS: Ad[] = [
+  {
+    id: 'ad-iphone-15-pro-max',
+    title: 'iPhone 15 Pro Max Natural Titanium 256GB',
+    categoryId: 'phones',
+    categoryName: '📱 Telefonlar va Gadjetlar',
+    price: 950,
+    currency: 'USD',
+    isNegotiable: true,
+    description: 'Telefon holati ideal, qirilmagan yoki urilmagan. Usta koʻrmagan, ochilmagan. Barcha funksiyalari (FaceID, TrueTone) 100% ishlaydi. Birinchi qoʻl ishlatilgan. Karobka dokumentlari toʻliq, zaryadnik kabeli bor.',
+    attributes: {
+      brand: 'Apple iPhone',
+      model: '15 Pro Max',
+      batteryHealth: '89% (Original, zavod)',
+      storage: '256 GB',
+      condition: 'Ideal (Yangi kabi, qirilmagan)',
+      boxDocs: 'Bor (Toʻliq komplekt)'
+    },
+    images: [
+      'https://images.unsplash.com/photo-1695048133142-1a20484d2569?w=800&q=80',
+      'https://images.unsplash.com/photo-1695048065053-48ee7452e850?w=800&q=80'
+    ],
+    phone: '+998901234567',
+    telegram: 'alisher_apple',
+    region: 'Toshkent shahri',
+    views: 342,
+    status: 'active',
+    source: 'bot',
+    createdAt: new Date(Date.now() - 3600000 * 3).toISOString(),
+    updatedAt: new Date().toISOString()
+  },
+  {
+    id: 'ad-samsung-s24-ultra',
+    title: 'Samsung Galaxy S24 Ultra Titanium Gray 512GB',
+    categoryId: 'phones',
+    categoryName: '📱 Telefonlar va Gadjetlar',
+    price: 890,
+    currency: 'USD',
+    isNegotiable: true,
+    description: 'Galaxy S24 Ultra, AI xususiyatlari ishlaydi. 512GB katta xotira. Ekraniga qimmat plyonka tortilgan, qirilgan joyi umuman yoʻq. S-Pen qalami oʻz joyida. Karobka, original 45W zaryadnik qoʻshib beriladi.',
+    attributes: {
+      brand: 'Samsung',
+      model: 'Galaxy S24 Ultra',
+      batteryHealth: '96% (Zoʻr holatda)',
+      storage: '512 GB',
+      condition: 'Ideal (Yangi kabi, qirilmagan)',
+      boxDocs: 'Bor (Toʻliq komplekt)'
+    },
+    images: [
+      'https://images.unsplash.com/photo-1610945415295-d9bbf067e59c?w=800&q=80',
+      'https://images.unsplash.com/photo-1580910051074-3eb694886505?w=800&q=80'
+    ],
+    phone: '+998912345678',
+    telegram: 'sardor_mobile',
+    region: 'Samarqand',
+    views: 280,
+    status: 'active',
+    source: 'bot',
+    createdAt: new Date(Date.now() - 3600000 * 6).toISOString(),
+    updatedAt: new Date().toISOString()
+  },
+  {
+    id: 'ad-chevrolet-gentra-2022',
+    title: 'Chevrolet Gentra 3-pozitsiya Elegant Plus 2022',
+    categoryId: 'cars',
+    categoryName: '🚗 Avtomobillar va Transport',
+    price: 12800,
+    currency: 'USD',
+    isNegotiable: true,
+    description: 'Gentra 3-pozitsiya avtomat. Rangi oq. Yurgani 42 000 km halol. Kraskasi toza 100%, hech qayeriga petno tegilmagan. Moy va filtrlar vaqtida almashtirilgan. 4 ta yangi yumshoq balon, Magicar 908 pult, yaxshi chexol va 7D polik qilingan.',
+    attributes: {
+      brand: 'Chevrolet',
+      model: 'Gentra Elegant Plus',
+      year: 2022,
+      mileage: '42 000 km',
+      fuel: 'Benzin',
+      transmission: 'Avtomat',
+      paintCondition: 'Toza (Kraskasi yoʻq)'
+    },
+    images: [
+      'https://images.unsplash.com/photo-1549399542-7e3f8b79c341?w=800&q=80',
+      'https://images.unsplash.com/photo-1503376780353-7e6692767b70?w=800&q=80'
+    ],
+    phone: '+998939876543',
+    telegram: 'jasur_avto',
+    region: 'Toshkent shahri',
+    views: 890,
+    status: 'active',
+    source: 'bot',
+    createdAt: new Date(Date.now() - 3600000 * 12).toISOString(),
+    updatedAt: new Date().toISOString()
+  },
+  {
+    id: 'ad-byd-song-plus-ev',
+    title: 'BYD Song Plus Champion Flagship 2023 (EV 605 km)',
+    categoryId: 'cars',
+    categoryName: '🚗 Avtomobillar va Transport',
+    price: 26500,
+    currency: 'USD',
+    isNegotiable: true,
+    description: 'Toʻliq elektr, bir quvvatlanishda 605 km yuradi. Panoramik tom, 360 daraja kamera, avtopilot, oʻrindiqlar isitish va ventilyatsiyasi bor. Kraska toza, yangi mashina. Uy uchun 7kW quvvatlagich stansiyasi sovgʻa!',
+    attributes: {
+      brand: 'BYD',
+      model: 'Song Plus Champion EV',
+      year: 2023,
+      mileage: '14 000 km',
+      fuel: 'Elektr (EV)',
+      transmission: 'Avtomat',
+      paintCondition: 'Toza (Kraskasi yoʻq)'
+    },
+    images: [
+      'https://images.unsplash.com/photo-1563720223185-11003d516935?w=800&q=80'
+    ],
+    phone: '+998977778899',
+    telegram: 'elshod_electro',
+    region: 'Toshkent shahri',
+    views: 520,
+    status: 'active',
+    source: 'bot',
+    createdAt: new Date(Date.now() - 3600000 * 18).toISOString(),
+    updatedAt: new Date().toISOString()
+  },
+  {
+    id: 'ad-kitchen-furniture-mdf',
+    title: 'Zamonaviy Oshxona Mebeli (MDF Akril) 3.2 metr',
+    categoryId: 'furniture',
+    categoryName: '🛋 Uy jihozlari va Mebellar',
+    price: 7500000,
+    currency: 'UZS',
+    isNegotiable: true,
+    description: 'Yangi oshxona garnituri. Oʻlchami 3.2 metr. Yuqori sifatli MDF akril qoplamali fasad. Blum mexanizmlari, dovodchiklari bilan yumshoq yopiladi. Toshkent boʻylab yetkazib berish va oʻrnatish bepul!',
+    attributes: {
+      furnitureType: 'Oshxona mebeli (Kuxonniy garnitur)',
+      material: 'MDF Akril, Blum furnitura',
+      dimensions: '3.20 metr',
+      condition: 'Yangi (Buyurtma asosida / Doʻkondan)'
+    },
+    images: [
+      'https://images.unsplash.com/photo-1556911220-e15b29be8c8f?w=800&q=80'
+    ],
+    phone: '+998971112233',
+    telegram: 'mebel_luxury_uz',
+    region: 'Samarqand',
+    views: 215,
+    status: 'active',
+    source: 'bot',
+    createdAt: new Date(Date.now() - 3600000 * 24).toISOString(),
+    updatedAt: new Date().toISOString()
+  },
+  {
+    id: 'ad-lg-washing-machine',
+    title: 'LG Inverter Direct Drive 7kg Kir Yuvish Mashinasi',
+    categoryId: 'appliances',
+    categoryName: '🧺 Maishiy texnika',
+    price: 3600000,
+    currency: 'UZS',
+    isNegotiable: false,
+    description: 'LG AI DD 7kg sigʻimli kir yuvish mashinasi. Inverter motor - ovozsiz va tejamkor ishlaydi. Bugʻda yuvish (Steam) rejimi bor. Holati aʼlo darajada, hech qanday nuqsoni yoʻq. Usta koʻrmagan.',
+    attributes: {
+      applianceType: 'Kir yuvish mashinasi',
+      brand: 'LG',
+      condition: 'Aʼlo darajada',
+      warranty: 'Kafolati bor'
+    },
+    images: [
+      'https://images.unsplash.com/photo-1626806787461-102c1bfaaea1?w=800&q=80'
+    ],
+    phone: '+998994445566',
+    telegram: 'techno_baraka',
+    region: 'Fargʻona',
+    views: 180,
+    status: 'active',
+    source: 'bot',
+    createdAt: new Date(Date.now() - 3600000 * 30).toISOString(),
+    updatedAt: new Date().toISOString()
+  },
+  {
+    id: 'ad-asus-rog-strix-laptop',
+    title: 'ASUS ROG Strix G16 Gaming (i7-13650HX, RTX 4060, 16GB, 1TB SSD)',
+    categoryId: 'computers',
+    categoryName: '💻 Kompyuterlar va Noutbuklar',
+    price: 1250,
+    currency: 'USD',
+    isNegotiable: true,
+    description: 'Kuchli oʻyin va dasturlash / montaj uchun noutbuk. Ekran 165Hz FHD+. RTX 4060 8GB videokarta. Klaviatura RGB yoritgichli. Olinganiga 3 oy boʻldi, deyarli yangi, korpusida nuqta ham yoʻq. Quti va barcha hujjatlari bor.',
+    attributes: {
+      deviceType: 'Noutbuk',
+      brand: 'ASUS ROG',
+      processor: 'Intel Core i7-13650HX',
+      ram: '16 GB',
+      storage: '1 TB NVMe SSD',
+      graphics: 'NVIDIA GeForce RTX 4060 8GB'
+    },
+    images: [
+      'https://images.unsplash.com/photo-1603302576837-37561b2e2302?w=800&q=80'
+    ],
+    phone: '+998905556677',
+    telegram: 'it_gamer_tashkent',
+    region: 'Toshkent shahri',
+    views: 430,
+    status: 'active',
+    source: 'bot',
+    createdAt: new Date(Date.now() - 3600000 * 36).toISOString(),
+    updatedAt: new Date().toISOString()
+  },
+  {
+    id: 'ad-real-estate-apartment-yunusabad',
+    title: 'Yunusobod 14-mavzeda 3 xonali Kvartira (Novostroyka 85 m²)',
+    categoryId: 'realestate',
+    categoryName: '🏠 Koʻchmas mulk',
+    price: 88000,
+    currency: 'USD',
+    isNegotiable: true,
+    description: 'Yunusobod 14-mavze, metrosi yaqin. 9 qavatli gʻishtli bino, 5-qavat. Yangi sifatli evroremont qilingan, hech kim yashamagan. Isitish tizimi (dvuxkonturniy kotyol), issiq pol. Hujjatlari joyida, notariusga tayyor.',
+    attributes: {
+      dealType: 'Sotiladi',
+      propertyType: 'Yangi bino (Novostroyka)',
+      rooms: '3 xona',
+      area: '85 m²',
+      floor: '5-qavat, 9 qavatli',
+      renovation: 'Evroremont'
+    },
+    images: [
+      'https://images.unsplash.com/photo-1560448204-e02f11c3d0e2?w=800&q=80'
+    ],
+    phone: '+998933332211',
+    telegram: 'rieltor_tashkent',
+    region: 'Toshkent shahri',
+    views: 610,
+    status: 'active',
+    source: 'bot',
+    createdAt: new Date(Date.now() - 3600000 * 42).toISOString(),
+    updatedAt: new Date().toISOString()
+  }
+];
+
+const DEFAULT_SETTINGS: BotSettings = {
+  monetizationMode: 'smart_monetization', // Smart monetization: 1-ad free, subsequent pay or refer
+  adPrice: 50000,
+  referralReward: 5000, // 1 ta do'st = 5 000 so'm
+  paymentDetails: '8600 0000 0000 0000 (Sot va Top hisobi)',
+  requiredChannels: [
+    {
+      id: '-1004421191934',
+      title: 'Sot va Top Rasmiy Kanal',
+      inviteLink: 'https://t.me/sotvatop',
+      isJoinRequest: false
+    }
+  ],
+  adminIds: [6873538625] // Admin Telegram ID
+};
+
+class Database {
+  private ads: Ad[] = [];
+  private settings: BotSettings = DEFAULT_SETTINGS;
+  private joinRequests: Record<string, string[]> = {}; // userId -> channelIds[]
+  private users: Record<string, UserProfile> = {};
+
+  constructor() {
+    this.load();
+    this.loadSettings();
+    this.loadJoinRequests();
+    this.loadUsers();
+  }
+
+  private loadUsers() {
+    try {
+      if (fs.existsSync(USERS_FILE)) {
+        this.users = JSON.parse(fs.readFileSync(USERS_FILE, 'utf-8'));
+      }
+    } catch (err) {
+      this.users = {};
+    }
+  }
+
+  public saveUsers() {
+    try {
+      fs.writeFileSync(USERS_FILE, JSON.stringify(this.users, null, 2), 'utf-8');
+    } catch (err) {
+      console.error('Failed to save users:', err);
+    }
+  }
+
+  public getUser(userId: number, username?: string, firstName?: string): UserProfile {
+    const key = String(userId);
+    if (!this.users[key]) {
+      this.users[key] = {
+        userId,
+        username,
+        firstName,
+        joinedAt: new Date().toISOString(),
+        referrals: [],
+        adsPublishedCount: 0,
+        referralsUsedForAds: 0
+      };
+      this.saveUsers();
+    } else {
+      if (username) this.users[key].username = username;
+      if (firstName) this.users[key].firstName = firstName;
+    }
+    return this.users[key];
+  }
+
+  public registerUser(userId: number, username?: string, firstName?: string, referrerId?: number): {
+    isNew: boolean;
+    referrerAwarded: boolean;
+    referrer?: UserProfile;
+  } {
+    const key = String(userId);
+    if (this.users[key]) {
+      if (username) this.users[key].username = username;
+      if (firstName) this.users[key].firstName = firstName;
+      return { isNew: false, referrerAwarded: false };
+    }
+
+    const newUser: UserProfile = {
+      userId,
+      username,
+      firstName,
+      joinedAt: new Date().toISOString(),
+      referredBy: (referrerId && referrerId !== userId) ? referrerId : undefined,
+      referrals: [],
+      adsPublishedCount: 0,
+      referralsUsedForAds: 0
+    };
+
+    let referrerAwarded = false;
+    let referrerObj: UserProfile | undefined = undefined;
+
+    if (referrerId && referrerId !== userId) {
+      const refKey = String(referrerId);
+      if (this.users[refKey]) {
+        if (!this.users[refKey].referrals) this.users[refKey].referrals = [];
+        if (!this.users[refKey].referrals.includes(userId)) {
+          this.users[refKey].referrals.push(userId);
+          referrerAwarded = true;
+          referrerObj = this.users[refKey];
+        }
+      }
+    }
+
+    this.users[key] = newUser;
+    this.saveUsers();
+
+    return { isNew: true, referrerAwarded, referrer: referrerObj };
+  }
+
+  public recordAdPublished(userId: number) {
+    const user = this.getUser(userId);
+    user.adsPublishedCount = (user.adsPublishedCount || 0) + 1;
+    this.saveUsers();
+  }
+
+  public useReferralsForAd(userId: number, count: number) {
+    const user = this.getUser(userId);
+    user.referralsUsedForAds = (user.referralsUsedForAds || 0) + count;
+    this.saveUsers();
+  }
+
+  public getAvailableReferrals(userId: number): number {
+    const user = this.getUser(userId);
+    return Math.max(0, (user.referrals?.length || 0) - (user.referralsUsedForAds || 0));
+  }
+
+  public getUserAdsCount(userId: number): number {
+    const user = this.getUser(userId);
+    return user.adsPublishedCount || 0;
+  }
+
+  private load() {
+    try {
+      if (fs.existsSync(DB_FILE)) {
+        const raw = fs.readFileSync(DB_FILE, 'utf-8');
+        this.ads = JSON.parse(raw);
+        if (!Array.isArray(this.ads) || this.ads.length === 0) {
+          this.ads = INITIAL_ADS;
+          this.save();
+        }
+      } else {
+        this.ads = INITIAL_ADS;
+        this.save();
+      }
+    } catch (err) {
+      console.error('Failed to load database, using defaults:', err);
+      this.ads = INITIAL_ADS;
+    }
+  }
+
+  public save() {
+    try {
+      fs.writeFileSync(DB_FILE, JSON.stringify(this.ads, null, 2), 'utf-8');
+    } catch (err) {
+      console.error('Failed to save database:', err);
+    }
+  }
+
+  private loadSettings() {
+    try {
+      if (fs.existsSync(SETTINGS_FILE)) {
+        this.settings = JSON.parse(fs.readFileSync(SETTINGS_FILE, 'utf-8'));
+      } else {
+        this.settings = DEFAULT_SETTINGS;
+        this.saveSettings();
+      }
+    } catch (err) {
+      this.settings = DEFAULT_SETTINGS;
+    }
+  }
+
+  public saveSettings() {
+    try {
+      fs.writeFileSync(SETTINGS_FILE, JSON.stringify(this.settings, null, 2), 'utf-8');
+    } catch (err) {
+      console.error('Failed to save settings:', err);
+    }
+  }
+
+  private loadJoinRequests() {
+    try {
+      if (fs.existsSync(JOIN_REQUESTS_FILE)) {
+        this.joinRequests = JSON.parse(fs.readFileSync(JOIN_REQUESTS_FILE, 'utf-8'));
+      }
+    } catch (err) {
+      this.joinRequests = {};
+    }
+  }
+
+  public saveJoinRequests() {
+    try {
+      fs.writeFileSync(JOIN_REQUESTS_FILE, JSON.stringify(this.joinRequests, null, 2), 'utf-8');
+    } catch (err) {
+      console.error('Failed to save join requests:', err);
+    }
+  }
+
+  // Join request handlers (for zayavkali kanallar)
+  public addJoinRequest(userId: number | string, chatId: number | string) {
+    const uKey = String(userId);
+    const cKey = String(chatId);
+    if (!this.joinRequests[uKey]) {
+      this.joinRequests[uKey] = [];
+    }
+    if (!this.joinRequests[uKey].includes(cKey)) {
+      this.joinRequests[uKey].push(cKey);
+      this.saveJoinRequests();
+    }
+  }
+
+  public hasJoinRequest(userId: number | string, chatId: number | string): boolean {
+    const uKey = String(userId);
+    const cKey = String(chatId);
+    return !!(this.joinRequests[uKey] && this.joinRequests[uKey].includes(cKey));
+  }
+
+  // Settings
+  public getSettings(): BotSettings {
+    return this.settings;
+  }
+
+  public updateSettings(partial: Partial<BotSettings>): BotSettings {
+    this.settings = { ...this.settings, ...partial };
+    this.saveSettings();
+    return this.settings;
+  }
+
+  public addRequiredChannel(channel: RequiredChannel) {
+    this.settings.requiredChannels.push(channel);
+    this.saveSettings();
+  }
+
+  public removeRequiredChannel(channelId: string) {
+    this.settings.requiredChannels = this.settings.requiredChannels.filter(c => c.id !== channelId);
+    this.saveSettings();
+  }
+
+  public getAllAds(filters?: {
+    categoryId?: string;
+    search?: string;
+    region?: string;
+    minPrice?: number;
+    maxPrice?: number;
+    sort?: 'newest' | 'price_asc' | 'price_desc' | 'popular';
+  }): Ad[] {
+    // Only return active ads to website and API (filter out sold, pending, and deleted)
+    let result = this.ads.filter(ad => ad.status === 'active' || (!ad.status && ad.status !== 'sold' && ad.status !== 'pending'));
+
+    if (filters?.categoryId && filters.categoryId !== 'all') {
+      result = result.filter(ad => ad.categoryId === filters.categoryId);
+    }
+
+    if (filters?.region && filters.region !== 'all') {
+      result = result.filter(ad => ad.region.toLowerCase().includes(filters.region!.toLowerCase()));
+    }
+
+    if (filters?.search && filters.search.trim()) {
+      const q = filters.search.toLowerCase().trim();
+      result = result.filter(ad =>
+        ad.title.toLowerCase().includes(q) ||
+        ad.description.toLowerCase().includes(q) ||
+        Object.values(ad.attributes).some(v => String(v).toLowerCase().includes(q))
+      );
+    }
+
+    if (filters?.minPrice !== undefined && !isNaN(filters.minPrice)) {
+      result = result.filter(ad => ad.price >= filters.minPrice!);
+    }
+
+    if (filters?.maxPrice !== undefined && !isNaN(filters.maxPrice)) {
+      result = result.filter(ad => ad.price <= filters.maxPrice!);
+    }
+
+    // Sort
+    const sort = filters?.sort || 'newest';
+    if (sort === 'newest') {
+      result.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+    } else if (sort === 'price_asc') {
+      result.sort((a, b) => a.price - b.price);
+    } else if (sort === 'price_desc') {
+      result.sort((a, b) => b.price - a.price);
+    } else if (sort === 'popular') {
+      result.sort((a, b) => b.views - a.views);
+    }
+
+    return result;
+  }
+
+  public getAdById(id: string): Ad | null {
+    const ad = this.ads.find(a => a.id === id);
+    if (ad) {
+      ad.views += 1;
+      this.save();
+      return ad;
+    }
+    return null;
+  }
+
+  public updateAd(id: string, updates: Partial<Ad>): Ad | null {
+    const ad = this.ads.find(a => a.id === id);
+    if (!ad) return null;
+
+    if (updates.title !== undefined) ad.title = updates.title;
+    if (updates.price !== undefined) ad.price = updates.price;
+    if (updates.currency !== undefined) ad.currency = updates.currency;
+    if (updates.isNegotiable !== undefined) ad.isNegotiable = updates.isNegotiable;
+    if (updates.description !== undefined) ad.description = updates.description;
+    if (updates.region !== undefined) ad.region = updates.region;
+    if (updates.phone !== undefined) ad.phone = updates.phone;
+    if (updates.telegram !== undefined) ad.telegram = updates.telegram;
+    if (updates.attributes !== undefined) ad.attributes = { ...ad.attributes, ...updates.attributes };
+    if (updates.images && updates.images.length > 0) ad.images = updates.images;
+    if (updates.telegramPhotoIds && updates.telegramPhotoIds.length > 0) ad.telegramPhotoIds = updates.telegramPhotoIds;
+
+    ad.updatedAt = new Date().toISOString();
+    this.save();
+    return ad;
+  }
+
+  public createAd(input: CreateAdInput): Ad {
+    // If no images provided, assign default category banner!
+    let finalImages = input.images || [];
+    if (finalImages.length === 0) {
+      const cat = CATEGORIES.find(c => c.id === input.categoryId);
+      const banner = cat?.defaultBanner || 'https://images.unsplash.com/photo-1526170375885-4d8ecf77b99f?w=1000&q=80';
+      finalImages = [banner];
+    }
+
+    if (!input.phone || !input.phone.trim()) {
+      throw new Error("Telefon raqami kiritilishi majburiy!");
+    }
+    if (!input.telegram || !input.telegram.trim()) {
+      throw new Error("Telegram foydalanuvchi nomi yoki lichkasi kiritilishi majburiy!");
+    }
+
+    const now = new Date().toISOString();
+    const newAd: Ad = {
+      ...input,
+      images: finalImages,
+      id: `ad-${Date.now()}-${uuidv4().substring(0, 8)}`,
+      views: 0,
+      status: 'active',
+      createdAt: now,
+      updatedAt: now
+    };
+
+    this.ads.unshift(newAd);
+    this.save();
+    return newAd;
+  }
+
+  public getUserAds(userId: number, username?: string): Ad[] {
+    const cleanUser = username ? username.replace('@', '').toLowerCase() : '';
+    return this.ads.filter(a => {
+      const isCreator = a.creatorUserId && a.creatorUserId === userId;
+      const isTgMatch = cleanUser && a.telegram && a.telegram.replace('@', '').toLowerCase() === cleanUser;
+      return (isCreator || isTgMatch) && a.status === 'active';
+    });
+  }
+
+  public getUserPendingAds(userId: number, username?: string): Ad[] {
+    const cleanUser = username ? username.replace('@', '').toLowerCase() : '';
+    return this.ads.filter(a => {
+      const isCreator = a.creatorUserId && a.creatorUserId === userId;
+      const isTgMatch = cleanUser && a.telegram && a.telegram.replace('@', '').toLowerCase() === cleanUser;
+      return (isCreator || isTgMatch) && a.status === 'pending';
+    });
+  }
+
+  public activatePendingAd(adId: string): Ad | null {
+    const ad = this.ads.find(a => a.id === adId);
+    if (ad && ad.status === 'pending') {
+      ad.status = 'active';
+      ad.updatedAt = new Date().toISOString();
+      this.save();
+      return ad;
+    }
+    return null;
+  }
+
+  public deleteAdPermanently(adId: string): boolean {
+    const idx = this.ads.findIndex(a => a.id === adId);
+    if (idx !== -1) {
+      this.ads.splice(idx, 1);
+      this.save();
+      return true;
+    }
+    return false;
+  }
+
+  public deleteUserAd(adId: string): boolean {
+    const ad = this.ads.find(a => a.id === adId);
+    if (ad) {
+      ad.status = 'sold';
+      this.save();
+      return true;
+    }
+    return false;
+  }
+
+  public updateChannelPostId(adId: string, channelPostId: number) {
+    const ad = this.ads.find(a => a.id === adId);
+    if (ad) {
+      ad.channelPostId = channelPostId;
+      this.save();
+    }
+  }
+
+  public getStats() {
+    return {
+      totalAds: this.ads.length,
+      categoriesCount: new Set(this.ads.map(a => a.categoryId)).size,
+      totalViews: this.ads.reduce((acc, a) => acc + (a.views || 0), 0)
+    };
+  }
+}
+
+export const db = new Database();

@@ -1,0 +1,76 @@
+export type Currency = 'USD' | 'UZS';
+
+export interface FieldDefinition {
+  id: string;
+  label: string;
+  type: 'text' | 'number' | 'select';
+  options?: string[];
+  required: boolean;
+  placeholder?: string;
+  unit?: string;
+  helpText?: string;
+}
+
+export interface Category {
+  id: string;
+  name: string;
+  icon: string;
+  description: string;
+  defaultBanner: string; // Used when user doesn't upload a photo (e.g. Hodim kerak, Avto...)
+  fields: FieldDefinition[];
+}
+
+export interface Ad {
+  id: string;
+  title: string;
+  categoryId: string;
+  categoryName: string;
+  price: number;
+  currency: Currency;
+  isNegotiable: boolean;
+  description: string;
+  attributes: Record<string, string | number>;
+  images: string[]; // Web / Mini App photo URLs
+  telegramPhotoIds?: string[]; // Telegram file_id array for instant channel posting
+  phone: string;
+  telegram: string;
+  region: string;
+  views: number;
+  status: 'active' | 'sold' | 'pending';
+  source: 'bot' | 'web';
+  channelPostId?: number;
+  creatorUserId?: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type CreateAdInput = Omit<Ad, 'id' | 'views' | 'status' | 'createdAt' | 'updatedAt' | 'channelPostId'> & {
+  telegramPhotoIds?: string[];
+};
+
+export interface RequiredChannel {
+  id: string; // e.g. "@sotvatop" or "-1001234567890"
+  title: string;
+  inviteLink: string; // e.g. "https://t.me/sotvatop" or private join request link
+  isJoinRequest: boolean; // zayavkali kanalmi yoki oddiy kanal
+}
+
+export interface BotSettings {
+  monetizationMode: 'free' | 'channel_subscription' | 'paid' | 'smart_monetization';
+  adPrice: number; // e.g. 50 000 UZS
+  referralReward: number; // e.g. 5 000 UZS (1 ta do'st qiymati)
+  paymentDetails: string; // e.g. "8600 0000 0000 0000 (Click / Payme)"
+  requiredChannels: RequiredChannel[];
+  adminIds: number[];
+}
+
+export interface UserProfile {
+  userId: number;
+  username?: string;
+  firstName?: string;
+  joinedAt: string;
+  referredBy?: number;
+  referrals: number[];
+  adsPublishedCount: number;
+  referralsUsedForAds: number;
+}

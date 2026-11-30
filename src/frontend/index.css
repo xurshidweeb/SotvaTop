@@ -1,0 +1,39 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  body {
+    @apply bg-[#FAF8F2] text-slate-800 transition-colors duration-500;
+  }
+  html.dark body {
+    @apply bg-[#0B1313] text-slate-100;
+  }
+}
+
+/* Custom scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 4px;
+}
+.dark ::-webkit-scrollbar-thumb {
+  background: #203333;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8;
+}
+
+/* Telegram Mini App safe area paddings */
+.tg-safe-top {
+  padding-top: var(--tg-safe-area-inset-top, 0px);
+}
+.tg-safe-bottom {
+  padding-bottom: var(--tg-safe-area-inset-bottom, 0px);
+}

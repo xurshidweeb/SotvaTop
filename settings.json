@@ -1,0 +1,17 @@
+{
+  "monetizationMode": "smart_monetization",
+  "adPrice": 50000,
+  "referralReward": 5000,
+  "paymentDetails": "8600 0000 0000 0000 (Sot va Top hisobi)",
+  "requiredChannels": [
+    {
+      "id": "-1004421191934",
+      "title": "Sot va Top Rasmiy Kanal",
+      "inviteLink": "https://t.me/sotvatop",
+      "isJoinRequest": false
+    }
+  ],
+  "adminIds": [
+    6873538625
+  ]
+}
