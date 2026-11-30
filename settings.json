@@ -1,8 +1,10 @@
 {
   "monetizationMode": "smart_monetization",
-  "adPrice": 50000,
-  "referralReward": 5000,
-  "paymentDetails": "8600 0000 0000 0000 (Sot va Top hisobi)",
+  "adPrice": 10000,
+  "referralReward": 2000,
+  "cardNumber": "8600 0000 0000 0000",
+  "cardHolderName": "Sot va Top Rasmiy",
+  "paymentDetails": "8600 0000 0000 0000 (Sot va Top Rasmiy)",
   "requiredChannels": [
     {
       "id": "-1004421191934",

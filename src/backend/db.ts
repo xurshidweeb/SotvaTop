@@ -247,8 +247,10 @@ export const INITIAL_ADS: Ad[] = [
 
 const DEFAULT_SETTINGS: BotSettings = {
   monetizationMode: 'smart_monetization', // Smart monetization: 1-ad free, subsequent pay or refer
-  adPrice: 50000,
-  referralReward: 5000, // 1 ta do'st = 5 000 so'm
+  adPrice: 10000,
+  referralReward: 2000, // 1 ta do'st = 2 000 so'm (5 ta do'st = 1 ta bepul e'lon)
+  cardNumber: '8600 0000 0000 0000',
+  cardHolderName: 'Sot va Top Rasmiy',
   paymentDetails: '8600 0000 0000 0000 (Sot va Top hisobi)',
   requiredChannels: [
     {

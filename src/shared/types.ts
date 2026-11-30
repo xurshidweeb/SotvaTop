@@ -59,6 +59,8 @@ export interface BotSettings {
   monetizationMode: 'free' | 'channel_subscription' | 'paid' | 'smart_monetization';
   adPrice: number; // e.g. 50 000 UZS
   referralReward: number; // e.g. 5 000 UZS (1 ta do'st qiymati)
+  cardNumber?: string; // e.g. "8600 1234 5678 9012"
+  cardHolderName?: string; // e.g. "Alijon Valiyev"
   paymentDetails: string; // e.g. "8600 0000 0000 0000 (Click / Payme)"
   requiredChannels: RequiredChannel[];
   adminIds: number[];

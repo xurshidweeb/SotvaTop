@@ -32,6 +32,8 @@ interface SessionData {
   phone?: string;
   telegram?: string;
   adminAction?: string;
+  tempCardNumber?: string;
+  tempCardHolder?: string;
   searchQuery?: SearchQueryState;
   paymentAdId?: string;
   editAdId?: string;
@@ -327,20 +329,92 @@ export function initBot(token: string, channelPublisher: ChannelPublisher, webAp
     text += `⚙️ <b>Hozirgi sozlamalar:</b>\n`;
     text += `• Eʼlon berish rejimi: <b>${modeLabels[settings.monetizationMode] || settings.monetizationMode}</b>\n`;
     text += `• Eʼlon narxi: <b>${settings.adPrice.toLocaleString('uz-UZ')} soʻm</b>\n`;
+    text += `• Karta: <b>${escapeHtml(settings.cardNumber || settings.paymentDetails || 'Kiritilmagan')}</b> (${escapeHtml(settings.cardHolderName || '')})\n`;
     text += `• 1 ta doʻst taklifi qiymati: <b>${refReward.toLocaleString('uz-UZ')} soʻm</b>\n`;
     text += `• 1 ta bepul eʼlon uchun: <b>${reqRefs} ta doʻst</b> kerak\n`;
     text += `• Majburiy kanallar soni: <b>${settings.requiredChannels.length} ta</b>\n`;
 
     const kb = new InlineKeyboard()
       .text(`🔄 Rejimni almashtirish`, 'admin_toggle_mode').row()
-      .text(`💰 Eʼlon narxini oʻzgartirish`, 'admin_change_price')
-      .text(`🎁 Doʻst bonusini oʻzgartirish`, 'admin_change_ref_reward').row()
+      .text(`💳 Toʻlov va Karta sozlamalari`, 'admin_payment_settings').row()
       .text(`📢 Majburiy kanallar (${settings.requiredChannels.length})`, 'admin_list_channels').row()
       .text(`➕ Yangi kanal qoʻshish`, 'admin_add_channel').row()
       .text(`🗑 Eʼlonni oʻchirish (Moderatsiya)`, 'admin_delete_ad_prompt');
 
     await ctx.reply(text, { parse_mode: 'HTML', reply_markup: kb });
   }
+
+  // Admin Payment Settings Sub-menu
+  bot.callbackQuery('admin_payment_settings', async (ctx) => {
+    await ctx.answerCallbackQuery();
+    const settings = db.getSettings();
+    const refReward = settings.referralReward || 2000;
+    const reqRefs = Math.max(1, Math.ceil(settings.adPrice / refReward));
+
+    let text = `💳 <b>TOʻLOV VA KARTA SOZLAMALARI</b>\n\n`;
+    text += `• 💳 <b>Karta raqami:</b> <code>${escapeHtml(settings.cardNumber || settings.paymentDetails || 'Kiritilmagan')}</code>\n`;
+    text += `• 👤 <b>Karta egasi:</b> <b>${escapeHtml(settings.cardHolderName || 'Kiritilmagan')}</b>\n`;
+    text += `• 💰 <b>Eʼlon berish narxi:</b> <b>${settings.adPrice.toLocaleString('uz-UZ')} soʻm</b>\n`;
+    text += `• 🎁 <b>1 ta doʻst taklifi bonusi:</b> <b>${refReward.toLocaleString('uz-UZ')} soʻm</b>\n`;
+    text += `• 👥 <b>1 ta bepul eʼlon uchun:</b> <b>${reqRefs} ta doʻst</b> kerak\n`;
+    text += `• 📸 <b>Cheklar tushadigan kanal ID:</b> <code>${ADMIN_PAYMENT_CHANNEL_ID}</code>\n\n`;
+    text += `<i>Doʻst taklif qilmasdan toʻgʻridan-toʻgʻri pul toʻlab eʼlon joylamoqchi boʻlganlarga aynan shu karta va ism tashlab beriladi hamda toʻlov cheki soʻraladi.</i>`;
+
+    const kb = new InlineKeyboard()
+      .text('💳 Kartani oʻzgartirish', 'admin_change_card').row()
+      .text('💰 Eʼlon narxini oʻzgartirish', 'admin_change_price')
+      .text('🎁 Doʻst bonusini oʻzgartirish', 'admin_change_ref_reward').row()
+      .text('⬅️ Bosh admin panel', 'admin_back');
+
+    await ctx.reply(text, { parse_mode: 'HTML', reply_markup: kb });
+  });
+
+  // Admin Change Card Flow (Step 1: Ask card number)
+  bot.callbackQuery('admin_change_card', async (ctx) => {
+    await ctx.answerCallbackQuery();
+    ctx.session.adminAction = 'wait_card_number';
+    ctx.session.tempCardNumber = undefined;
+    ctx.session.tempCardHolder = undefined;
+
+    const kb = new InlineKeyboard().text('⬅️ Bekor qilish', 'admin_payment_settings');
+    await ctx.reply(
+      `💳 <b>KARTA RAQAMINI KIRITING:</b>\n\n` +
+      `Foydalanuvchilar toʻlov qilishi kerak boʻlgan karta raqamini yozing (Uzcard yoki Humo):\n\n` +
+      `<i>Namuna:</i> <code>8600 1234 5678 9012</code> yoki <code>9860123456789012</code>`,
+      { parse_mode: 'HTML', reply_markup: kb }
+    );
+  });
+
+  // Admin Confirm Save Card
+  bot.callbackQuery('admin_confirm_save_card', async (ctx) => {
+    await ctx.answerCallbackQuery();
+    const cardNumber = ctx.session.tempCardNumber;
+    const cardHolder = ctx.session.tempCardHolder;
+
+    if (!cardNumber || !cardHolder) {
+      await ctx.reply("❌ Xatolik yuz berdi yoki maʼlumotlar toʻliq emas. Qaytadan urinib koʻring.");
+      await showAdminMenu(ctx);
+      return;
+    }
+
+    db.updateSettings({
+      cardNumber,
+      cardHolderName: cardHolder,
+      paymentDetails: `${cardNumber} (${cardHolder})`
+    });
+
+    ctx.session.tempCardNumber = undefined;
+    ctx.session.tempCardHolder = undefined;
+
+    await ctx.reply(
+      `🎉 <b>YANGI TOʻLOV KARTASI MUVAFFAQIYATLI SAQLANDI!</b>\n\n` +
+      `• 💳 <b>Karta:</b> <code>${cardNumber}</code>\n` +
+      `• 👤 <b>Egasi:</b> <b>${escapeHtml(cardHolder)}</b>\n\n` +
+      `Endi eʼlon berayotgan foydalanuvchilar toʻgʻridan-toʻgʻri shu kartaga toʻlov qilib, chekni yuborishadi.`,
+      { parse_mode: 'HTML' }
+    );
+    await showAdminMenu(ctx);
+  });
 
   // Admin Delete Ad Prompt
   bot.callbackQuery('admin_delete_ad_prompt', async (ctx) => {
@@ -654,12 +728,15 @@ export function initBot(token: string, channelPublisher: ChannelPublisher, webAp
     const kb = new InlineKeyboard()
       .text("❌ Bekor qilish", 'cancel_pay_receipt');
 
+    const cardNum = settings.cardNumber || settings.paymentDetails;
+    const cardHolder = settings.cardHolderName ? `\n👤 <b>Karta egasi:</b> <b>${escapeHtml(settings.cardHolderName)}</b>` : '';
+
     await ctx.reply(
-      `💳 <b>«${escapeHtml(ad.title)}» eʼloni uchun toʻlov:</b>\n\n` +
+      `💳 <b>«${escapeHtml(ad.title)}» EʼLONI UCHUN TOʻLOV:</b>\n\n` +
       `📦 <b>Mahsulot:</b> ${escapeHtml(ad.title)}\n` +
-      `💰 <b>Mahsulot narxi:</b> ${ad.price.toLocaleString('uz-UZ')} ${ad.currency}\n` +
-      `💵 <b>Toʻlanishi kerak boʻlgan summa:</b> <b>${settings.adPrice.toLocaleString('uz-UZ')} soʻm</b>\n` +
-      `💳 <b>Karta raqami:</b> <code>${escapeHtml(settings.paymentDetails)}</code>\n\n` +
+      `💵 <b>Toʻlov summasi:</b> <b>${settings.adPrice.toLocaleString('uz-UZ')} soʻm</b>\n\n` +
+      `💳 <b>Karta raqami:</b> <code>${escapeHtml(cardNum)}</code>` +
+      `${cardHolder}\n\n` +
       `📸 <b>Toʻlovni amalga oshirib, chek skrinshotini (rasmini) shu yerga yuboring:</b>\n` +
       `<i>(Chek adminga tekshirish uchun yuboriladi va tasdiqlangach eʼloningiz darhol kanal hamda saytga chiqadi)</i>`,
       { parse_mode: 'HTML', reply_markup: kb }
@@ -1963,6 +2040,54 @@ export function initBot(token: string, channelPublisher: ChannelPublisher, webAp
       return;
     }
 
+    // Admin Card Number input
+    if (ctx.session.adminAction === 'wait_card_number') {
+      const cleanCard = text.replace(/[^\d\s]/g, '').trim();
+      const digitsOnly = cleanCard.replace(/\s+/g, '');
+      if (digitsOnly.length < 16) {
+        await ctx.reply("❌ Karta raqami kamida 16 ta raqamdan iborat boʻlishi kerak. Qaytadan kiriting:\n<i>(Masalan: 8600 1234 5678 9012)</i>", { parse_mode: 'HTML' });
+        return;
+      }
+      const formattedCard = digitsOnly.replace(/(\d{4})(?=\d)/g, '$1 ').trim();
+      ctx.session.tempCardNumber = formattedCard;
+      ctx.session.adminAction = 'wait_card_holder';
+
+      const kb = new InlineKeyboard().text('⬅️ Bekor qilish', 'admin_payment_settings');
+      await ctx.reply(
+        `✅ <b>Karta raqami qabul qilindi:</b> <code>${formattedCard}</code>\n\n` +
+        `👤 <b>Endi ushbu karta egasining ism-familiyasini kiriting:</b>\n` +
+        `<i>(Foydalanuvchilar toʻlov qilayotganda adashmasligi uchun koʻrsatiladi)</i>\n\n` +
+        `<i>Namuna:</i> <code>Alijon Valiyev</code> yoki <code>Sot va Top Rasmiy</code>`,
+        { parse_mode: 'HTML', reply_markup: kb }
+      );
+      return;
+    }
+
+    // Admin Card Holder Name input
+    if (ctx.session.adminAction === 'wait_card_holder') {
+      const holderName = text.trim();
+      if (holderName.length < 2) {
+        await ctx.reply("❌ Iltimos, toʻgʻri ism-familiya kiriting:");
+        return;
+      }
+      ctx.session.tempCardHolder = holderName;
+      ctx.session.adminAction = undefined;
+
+      const cardNumber = ctx.session.tempCardNumber;
+      const kb = new InlineKeyboard()
+        .text('✅ Ha, tasdiqlayman va saqlash', 'admin_confirm_save_card').row()
+        .text('❌ Bekor qilish', 'admin_payment_settings');
+
+      await ctx.reply(
+        `🔍 <b>KARTA MAʼLUMOTLARINI TASDIQLAYSIZMI?</b>\n\n` +
+        `• 💳 <b>Karta raqami:</b> <code>${cardNumber}</code>\n` +
+        `• 👤 <b>Karta egasi:</b> <b>${escapeHtml(holderName)}</b>\n\n` +
+        `<i>Doʻst taklif qilmasdan pul toʻlab eʼlon joylamoqchi boʻlganlarga aynan shu maʼlumotlar chiqariladi va chek soʻraladi.</i>`,
+        { parse_mode: 'HTML', reply_markup: kb }
+      );
+      return;
+    }
+
     if (ctx.session.adminAction === 'wait_price') {
       ctx.session.adminAction = undefined;
       const num = parseInt(text.replace(/\D/g, ''), 10);
@@ -2398,7 +2523,8 @@ export function initBot(token: string, channelPublisher: ChannelPublisher, webAp
           `🔗 Sizning taklif havolangiz:\n<code>${refLink}</code>\n\n` +
           `2️⃣ <b>Toʻlov orqali chiqarish:</b>\n` +
           `• Eʼlon narxi: <b>${settings.adPrice.toLocaleString('uz-UZ')} soʻm</b>\n` +
-          `• Karta raqami: <code>${escapeHtml(settings.paymentDetails)}</code>\n\n` +
+          `• Karta raqami: <code>${escapeHtml(settings.cardNumber || settings.paymentDetails)}</code>` +
+          (settings.cardHolderName ? `\n• Karta egasi: <b>${escapeHtml(settings.cardHolderName)}</b>` : '') + `\n\n` +
           `<i>Toʻlov chekini yuborish uchun pastdagi «💳 Toʻlov qilish» tugmasini bosing:</i>`,
           { parse_mode: 'HTML', reply_markup: kb }
         );
@@ -2454,19 +2580,29 @@ export function initBot(token: string, channelPublisher: ChannelPublisher, webAp
     }
   });
 
-  // Show card details for payment
+  // Show card details for payment & wait for receipt
   bot.callbackQuery('publish_show_card', async (ctx) => {
     const settings = db.getSettings();
     await ctx.answerCallbackQuery();
+    const pendingAd = savePendingAd(ctx);
+
+    ctx.session.step = 'wait_payment_receipt';
+    ctx.session.paymentAdId = pendingAd.id;
+
+    const cardNum = settings.cardNumber || settings.paymentDetails;
+    const cardHolder = settings.cardHolderName ? `\n👤 <b>Karta egasi:</b> <b>${escapeHtml(settings.cardHolderName)}</b>` : '';
+
     await ctx.reply(
-      `💰 <b>Eʼlon berish narxi: ${settings.adPrice.toLocaleString('uz-UZ')} soʻm</b>\n\n` +
-      `Toʻlov uchun karta raqami:\n<code>${escapeHtml(settings.paymentDetails)}</code>\n\n` +
-      `<i>Iltimos, toʻlovni amalga oshirib, chek skrinshotini @sotvatop adminiga yuboring yoki quyidagi tasdiqlashni bosing:</i>`,
+      `💳 <b>EʼLON UCHUN TOʻLOV MAʼLUMOTLARI:</b>\n\n` +
+      `📦 <b>Mahsulot:</b> ${escapeHtml(pendingAd.title)}\n` +
+      `💵 <b>Toʻlov summasi:</b> <b>${settings.adPrice.toLocaleString('uz-UZ')} soʻm</b>\n\n` +
+      `💳 <b>Karta raqami:</b> <code>${escapeHtml(cardNum)}</code>` +
+      `${cardHolder}\n\n` +
+      `📸 <b>Toʻlovni amalga oshirib, chek skrinshotini (rasmini) shu yerga yuboring:</b>\n` +
+      `<i>(Chek adminga tekshirish uchun yuboriladi va tasdiqlangach eʼloningiz darhol kanal hamda saytga chiqadi)</i>`,
       {
         parse_mode: 'HTML',
-        reply_markup: new InlineKeyboard()
-          .text("✅ Toʻlov qildim, chop etish", 'publish_final_execute')
-          .text("❌ Bekor qilish", 'publish_cancel')
+        reply_markup: new InlineKeyboard().text("❌ Bekor qilish", 'cancel_pay_receipt')
       }
     );
   });
