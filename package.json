@@ -25,7 +25,6 @@
     "uuid": "^14.0.3"
   },
   "devDependencies": {
-    "@rolldown/binding-win32-x64-msvc": "^1.3.3",
     "@types/cors": "^2.8.19",
     "@types/express": "^5.0.6",
     "@types/multer": "^2.3.0",
