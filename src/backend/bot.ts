@@ -85,6 +85,8 @@ export function initBot(token: string, channelPublisher: ChannelPublisher, webAp
         text: '🛍 Bozor',
         web_app: { url: webAppUrl }
       }
+    }).then(() => {
+      console.log(`[Bot] Menu button muvaffaqiyatli oʻrnatildi: ${webAppUrl}`);
     }).catch((e) => console.log("[Bot] Menu button oʻrnatilmadi:", e.message));
   }
 

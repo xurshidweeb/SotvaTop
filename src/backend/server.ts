@@ -53,7 +53,7 @@ app.use('/public', express.static(path.join(process.cwd(), 'public')));
 const channelPublisher = new ChannelPublisher(null, process.env.TELEGRAM_CHANNEL_ID || '-1004421191934');
 
 const BOT_TOKEN = process.env.TELEGRAM_BOT_TOKEN || '9277321787:AAHnRHa1Vv-p3xVpL6BfVcn7QBYGvO_cyOs';
-const WEBAPP_URL = process.env.WEBAPP_URL || `http://localhost:${PORT}`;
+const WEBAPP_URL = process.env.WEBAPP_URL || process.env.RENDER_EXTERNAL_URL || 'https://sotvatop.onrender.com';
 
 let botInstance: any = null;
 
