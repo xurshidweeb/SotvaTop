@@ -57,8 +57,10 @@ export interface RequiredChannel {
 
 export interface BotSettings {
   monetizationMode: 'free' | 'channel_subscription' | 'paid' | 'smart_monetization';
-  adPrice: number; // e.g. 50 000 UZS
-  referralReward: number; // e.g. 5 000 UZS (1 ta do'st qiymati)
+  channelEnabled?: boolean; // Majburiy kanalga a'zo bo'lish rejimi yoniq/o'chiq
+  adPrice: number; // e.g. 50 000 UZS (0 = bepul / o'chiq)
+  requiredReferrals?: number; // e.g. 5 ta odam taklif qilish (0 = o'chiq)
+  referralReward: number; // legacy compatibility
   cardNumber?: string; // e.g. "8600 1234 5678 9012"
   cardHolderName?: string; // e.g. "Alijon Valiyev"
   paymentDetails: string; // e.g. "8600 0000 0000 0000 (Click / Payme)"
@@ -67,6 +69,7 @@ export interface BotSettings {
   _v2FakeAdsCleared?: boolean;
   _v2WomenCategoriesAdded?: boolean;
   _v3MenCategoryAdded?: boolean;
+  _v4ModesSettings?: boolean;
 }
 
 export interface UserProfile {

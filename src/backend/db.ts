@@ -273,9 +273,11 @@ export const INITIAL_ADS: Ad[] = [
 ];
 
 const DEFAULT_SETTINGS: BotSettings = {
-  monetizationMode: 'smart_monetization', // Smart monetization: 1-ad free, subsequent pay or refer
+  monetizationMode: 'smart_monetization',
+  channelEnabled: true,
   adPrice: 10000,
-  referralReward: 2000, // 1 ta do'st = 2 000 so'm (5 ta do'st = 1 ta bepul e'lon)
+  requiredReferrals: 5,
+  referralReward: 2000, // legacy compatibility
   cardNumber: '8600 0000 0000 0000',
   cardHolderName: 'Sot va Top Rasmiy',
   paymentDetails: '8600 0000 0000 0000 (Sot va Top hisobi)',
@@ -394,6 +396,27 @@ class Database {
         }
       }
       this.settings._v3MenCategoryAdded = true;
+      settingsChanged = true;
+    }
+
+    if (!this.settings._v4ModesSettings) {
+      const legacyMode = this.settings.monetizationMode;
+      if (this.settings.channelEnabled === undefined) {
+        this.settings.channelEnabled = legacyMode !== 'free' && (this.settings.requiredChannels?.length || 0) > 0;
+      }
+      if (this.settings.requiredReferrals === undefined) {
+        if (legacyMode === 'free' || legacyMode === 'channel_subscription') {
+          this.settings.adPrice = 0;
+          this.settings.requiredReferrals = 0;
+        } else if (legacyMode === 'paid') {
+          this.settings.requiredReferrals = 0;
+        } else {
+          const reward = this.settings.referralReward || 2000;
+          const price = this.settings.adPrice || 10000;
+          this.settings.requiredReferrals = Math.max(1, Math.ceil(price / reward));
+        }
+      }
+      this.settings._v4ModesSettings = true;
       settingsChanged = true;
     }
 
@@ -693,8 +716,36 @@ class Database {
     return this.settings;
   }
 
+  public getRequiredReferrals(): number {
+    if (typeof this.settings.requiredReferrals === 'number') {
+      return Math.max(0, this.settings.requiredReferrals);
+    }
+    const price = this.settings.adPrice || 0;
+    const reward = this.settings.referralReward || 2000;
+    return price > 0 ? Math.max(1, Math.ceil(price / reward)) : 0;
+  }
+
+  public isChannelRequired(): boolean {
+    return this.settings.channelEnabled !== false && (this.settings.requiredChannels?.length || 0) > 0;
+  }
+
   public updateSettings(partial: Partial<BotSettings>): BotSettings {
     this.settings = { ...this.settings, ...partial };
+
+    // Sync legacy monetizationMode field for compatibility
+    const hasPrice = (this.settings.adPrice || 0) > 0;
+    const hasRefs = this.getRequiredReferrals() > 0;
+    const hasChannel = this.isChannelRequired();
+    if (hasPrice && !hasRefs) {
+      this.settings.monetizationMode = 'paid';
+    } else if (hasPrice || hasRefs) {
+      this.settings.monetizationMode = 'smart_monetization';
+    } else if (hasChannel) {
+      this.settings.monetizationMode = 'channel_subscription';
+    } else {
+      this.settings.monetizationMode = 'free';
+    }
+
     this.saveSettings();
     return this.settings;
   }
