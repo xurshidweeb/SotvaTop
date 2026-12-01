@@ -379,6 +379,24 @@ class Database {
       settingsChanged = true;
     }
 
+    if (!this.settings._v3MenCategoryAdded) {
+      if (!this.categories.some(c => c.id === 'men')) {
+        const defCat = CATEGORIES.find(c => c.id === 'men');
+        if (defCat) {
+          const otherIdx = this.categories.findIndex(c => c.id === 'other');
+          if (otherIdx !== -1) {
+            this.categories.splice(otherIdx, 0, defCat);
+          } else {
+            this.categories.push(defCat);
+          }
+          this.saveCategories();
+          console.log('[Database] Erkaklar kiyimi kategoriyasi qo‘shildi.');
+        }
+      }
+      this.settings._v3MenCategoryAdded = true;
+      settingsChanged = true;
+    }
+
     if (settingsChanged) {
       this.saveSettings();
     }

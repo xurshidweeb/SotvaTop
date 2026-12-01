@@ -243,7 +243,8 @@ function buildProductHashtags(ad: Ad): string {
     jobs: ['Ish', 'Vakansiya'],
     services: ['Xizmatlar'],
     beauty: ['Kosmetika', 'Gozallik'],
-    women: ['AyollarKiyimi', 'Moda']
+    women: ['AyollarKiyimi', 'Moda'],
+    men: ['ErkaklarKiyimi', 'Moda']
   };
 
   const catTags = categoryTagMap[ad.categoryId] || ['Bozor'];

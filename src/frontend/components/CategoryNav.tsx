@@ -10,7 +10,8 @@ import {
   Package, 
   LayoutGrid,
   Sparkles,
-  ShoppingBag
+  ShoppingBag,
+  Shirt
 } from 'lucide-react';
 import { CATEGORIES } from '../../shared/categories';
 import { Category } from '../../shared/types';
@@ -31,7 +32,8 @@ const iconMap: Record<string, any> = {
   Home,
   Package,
   Sparkles,
-  ShoppingBag
+  ShoppingBag,
+  Shirt
 };
 
 export const CategoryNav: React.FC<CategoryNavProps> = ({ selectedCategory, onSelectCategory, categories }) => {

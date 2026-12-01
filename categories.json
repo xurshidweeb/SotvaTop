@@ -560,6 +560,60 @@
     ]
   },
   {
+    "id": "men",
+    "name": "👔 Erkaklar kiyimi va Aksessuarlar",
+    "icon": "Shirt",
+    "description": "Erkaklar kostyum-shimlari, kundalik va ustki kiyimlar, poyabzallar, soat va aksessuarlar",
+    "defaultBanner": "https://images.unsplash.com/photo-1490578474895-699cd4e2cf59?w=1000&q=80",
+    "fields": [
+      {
+        "id": "clothingType",
+        "label": "Kiyim yoki buyum turi",
+        "type": "select",
+        "options": [
+          "Kostyum va shimlar",
+          "Kundalik kiyim (Futbolka, Jinsi, Tolstovka)",
+          "Ustki kiyim (Kurtka, Palto)",
+          "Oyoq kiyim (Tufli, Krossovka, Botinka)",
+          "Soat va aksessuarlar (Kamar, Sumka)",
+          "Sport kiyimi",
+          "Boshqa erkaklar buyumi"
+        ],
+        "required": true
+      },
+      {
+        "id": "size",
+        "label": "Oʻlchami (Razmer)",
+        "type": "text",
+        "required": true,
+        "placeholder": "Masalan: M, L, XL, XXL yoki 41, 42, 43"
+      },
+      {
+        "id": "season",
+        "label": "Mavsumi",
+        "type": "select",
+        "options": [
+          "Yozgi",
+          "Bahor / Kuzgi",
+          "Qishki",
+          "Universal (Har faslga)"
+        ],
+        "required": false
+      },
+      {
+        "id": "condition",
+        "label": "Holati",
+        "type": "select",
+        "options": [
+          "Yangi (Etiketkali)",
+          "Ideal (1-2 marta kiyilgan)",
+          "Yaxshi holatda"
+        ],
+        "required": true
+      }
+    ]
+  },
+  {
     "id": "other",
     "name": "📦 Boshqa tovar va xizmatlar",
     "icon": "Package",

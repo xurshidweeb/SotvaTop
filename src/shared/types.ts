@@ -66,6 +66,7 @@ export interface BotSettings {
   adminIds: number[];
   _v2FakeAdsCleared?: boolean;
   _v2WomenCategoriesAdded?: boolean;
+  _v3MenCategoryAdded?: boolean;
 }
 
 export interface UserProfile {
