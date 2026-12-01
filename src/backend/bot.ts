@@ -32,7 +32,6 @@ interface SessionData {
   phone?: string;
   telegram?: string;
   adminAction?: string;
-  adminTestingAsUser?: boolean;
   tempCardNumber?: string;
   tempCardHolder?: string;
   tempFieldLabel?: string;
@@ -194,7 +193,7 @@ export function initBot(token: string, channelPublisher: ChannelPublisher, webAp
       `Bu yerda siz har qanday tovaringizni sotishingiz, kerakli narsani qulay filtrlar bilan topishingiz hamda doʻstlaringizni taklif qilib bepul eʼlon berishingiz mumkin.\n\n` +
       `👇 <i>Pastdagi menyudan kerakli boʻlimni tanlang:</i>`;
 
-    const appUrl = (webAppUrl && webAppUrl.startsWith('https://')) ? webAppUrl : 'https://sotvatop.onrender.com';
+    const appUrl = getPublicBaseUrl(webAppUrl);
     const inlineKb = new InlineKeyboard()
       .webApp('🛍 Bozor / Mini Appni ochish', appUrl)
       .row()
@@ -403,7 +402,7 @@ export function initBot(token: string, channelPublisher: ChannelPublisher, webAp
 
     const kb = new InlineKeyboard()
       .text(`⚙️ Rejimlar`, 'admin_modes').row()
-      .text(`💳 Toʻlov va Karta sozlamalari`, 'admin_payment_settings').row()
+      .text(`💳 Karta sozlamalari`, 'admin_payment_settings').row()
       .text(`🗂 Kategoriyalar boshqaruvi (${catCount})`, 'admin_manage_categories').row()
       .text(`📢 Majburiy kanal (${chanCount})`, 'admin_channels_menu').row()
       .text(`🗑 Eʼlonni oʻchirish (Moderatsiya)`, 'admin_delete_ad_prompt');
@@ -467,25 +466,19 @@ export function initBot(token: string, channelPublisher: ChannelPublisher, webAp
     await ctx.reply(text, { parse_mode: 'HTML', reply_markup: kb });
   }
 
-  // Admin Payment Settings Sub-menu
+  // Admin Card Settings Sub-menu
   bot.callbackQuery('admin_payment_settings', async (ctx) => {
     await ctx.answerCallbackQuery();
     const settings = db.getSettings();
-    const adPrice = settings.adPrice || 0;
-    const reqRefs = db.getRequiredReferrals();
 
-    let text = `💳 <b>TOʻLOV VA KARTA SOZLAMALARI</b>\n\n`;
+    let text = `💳 <b>KARTA SOZLAMALARI</b>\n\n`;
     text += `• 💳 <b>Karta raqami:</b> <code>${escapeHtml(settings.cardNumber || settings.paymentDetails || 'Kiritilmagan')}</code>\n`;
     text += `• 👤 <b>Karta egasi:</b> <b>${escapeHtml(settings.cardHolderName || 'Kiritilmagan')}</b>\n`;
-    text += `• 💰 <b>Eʼlon berish narxi:</b> <b>${adPrice > 0 ? adPrice.toLocaleString('uz-UZ') + ' soʻm' : 'Bepul (0 soʻm)'}</b>\n`;
-    text += `• 👥 <b>Taklif qilish talabi:</b> <b>${reqRefs > 0 ? reqRefs + ' ta odam' : 'Oʻchiq (0)'}</b>\n`;
     text += `• 📸 <b>Cheklar tushadigan kanal ID:</b> <code>${ADMIN_PAYMENT_CHANNEL_ID}</code>\n\n`;
     text += `<i>Foydalanuvchilar pul toʻlab eʼlon joylamoqchi boʻlganida aynan shu karta va ism koʻrsatiladi hamda toʻlov cheki soʻraladi.</i>`;
 
     const kb = new InlineKeyboard()
       .text('💳 Kartani oʻzgartirish', 'admin_change_card').row()
-      .text('💰 Pul summasini tahrirlash', 'admin_change_price')
-      .text('👥 Taklif sonini tahrirlash', 'admin_change_ref_count').row()
       .text('⬅️ Bosh admin panel', 'admin_back');
 
     await ctx.reply(text, { parse_mode: 'HTML', reply_markup: kb });
@@ -711,7 +704,7 @@ export function initBot(token: string, channelPublisher: ChannelPublisher, webAp
     await showModesMenu(ctx);
   });
 
-  bot.callbackQuery(['admin_change_ref_count', 'admin_change_ref_reward'], async (ctx) => {
+  bot.callbackQuery('admin_change_ref_count', async (ctx) => {
     await ctx.answerCallbackQuery();
     ctx.session.adminAction = 'wait_ref_count';
     const current = db.getRequiredReferrals();
@@ -728,7 +721,7 @@ export function initBot(token: string, channelPublisher: ChannelPublisher, webAp
   // Admin: Majburiy kanal (ro'yxat + qo'shish + o'chirish)
   // ==========================================
 
-  bot.callbackQuery(['admin_channels_menu', 'admin_list_channels'], async (ctx) => {
+  bot.callbackQuery('admin_channels_menu', async (ctx) => {
     await ctx.answerCallbackQuery();
     await showChannelsMenu(ctx);
   });
@@ -1177,18 +1170,16 @@ export function initBot(token: string, channelPublisher: ChannelPublisher, webAp
   // Bot info & rules
   const handleRules = async (ctx: MyContext) => {
     const text = `ℹ️ <b>«Sot va Top» — Oʻzbekistondagi zamonaviy eʼlonlar ekotizimi!</b>\n\n` +
-      `📌 <b>Qoidalar va Imkoniyatlar:</b>\n` +
+      `📌 <b>Imkoniyatlar:</b>\n` +
       `1. <b>Sotish:</b> Mahsulot toifasini tanlang va maʼlumotlarni kiriting. Eʼlon tasdiqlangach kanal va saytga bir zumda chiqadi.\n` +
-      `2. <b>Qidirish:</b> «🔎 Qidirish va Topish» tugmasi orqali toifa, marka, hudud va narx boʻyicha aniq filtrlab qidiring.\n` +
-      `3. <b>Doʻstlarni taklif qilish:</b> Har bir doʻstingiz uchun hisobingizga bonus qoʻshiladi va bepul eʼlon berishingiz mumkin.\n` +
-      `4. <b>Rasm yuklash:</b> Rasm yuklash ixtiyoriy, kelgan barcha rasmlar avtomatik siqilib saqlanadi.\n` +
-      `5. <b>Bogʻlanish:</b> Xaridorlar siz bilan Telegram yoki toʻgʻridan-toʻgʻri telefon orqali bogʻlanishadi.\n\n` +
+      `2. <b>Qidirish:</b> «🔎 Qidirish» tugmasi orqali toifa, marka, hudud va narx boʻyicha aniq filtrlab qidiring.\n` +
+      `3. <b>Rasm yuklash:</b> Rasm yuklash ixtiyoriy, kelgan rasmlar avtomatik sifatli saqlanadi.\n` +
+      `4. <b>Bogʻlanish:</b> Xaridorlar siz bilan Telegram yoki toʻgʻridan-toʻgʻri telefon orqali bogʻlanishadi.\n\n` +
       `📞 Yordam va savollar uchun: @sotvatop`;
 
     await ctx.reply(text, { parse_mode: 'HTML' });
   };
 
-  bot.hears('ℹ️ Bot haqida va Qoidalar', handleRules);
   bot.command(['qoidalar', 'help'], handleRules);
 
   // Referral system
@@ -2789,7 +2780,7 @@ export function initBot(token: string, channelPublisher: ChannelPublisher, webAp
       return;
     }
 
-    if (ctx.session.adminAction === 'wait_ref_count' || ctx.session.adminAction === 'wait_ref_reward') {
+    if (ctx.session.adminAction === 'wait_ref_count') {
       const cleaned = text.replace(/\s+/g, '');
       const num = parseInt(cleaned.replace(/\D/g, ''), 10);
       if (!isNaN(num) && num >= 0 && /\d/.test(text)) {
@@ -3005,33 +2996,6 @@ export function initBot(token: string, channelPublisher: ChannelPublisher, webAp
         .text('🚪 Chiqish', 'admin_back');
 
       await ctx.reply(cardText, { parse_mode: 'HTML', reply_markup: kb });
-      return;
-    }
-
-    // Legacy custom rejection reason handler
-    if (ctx.session.adminAction && ctx.session.adminAction.startsWith('wait_custom_rej_')) {
-      const parts = ctx.session.adminAction.replace('wait_custom_rej_', '').split('_');
-      const adId = parts[0];
-      const targetUserId = parseInt(parts[1], 10);
-      ctx.session.adminAction = undefined;
-
-      const reasonText = text;
-      const ad = db.getAdById(adId);
-      const adTitle = ad ? ad.title : 'Mahsulot';
-
-      try {
-        await ctx.api.sendMessage(
-          targetUserId,
-          `❌ <b>Kechirasiz, «${escapeHtml(adTitle)}» eʼloningiz uchun yuborilgan toʻlov cheki admin tomonidan bekor qilindi.</b>\n\n` +
-          `📝 <b>Admin izohi:</b> <i>${escapeHtml(reasonText)}</i>\n\n` +
-          `Iltimos, «📋 Eʼlonlarim» boʻlimiga kirib toʻgʻri toʻlov chekini qayta yuboring yoki @sotvatop admini bilan bogʻlaning.`,
-          { parse_mode: 'HTML', reply_markup: getMainKeyboard(webAppUrl) }
-        );
-      } catch (e: any) {
-        console.warn(`User ${targetUserId} could not be notified:`, e.message);
-      }
-
-      await ctx.reply(`✅ Foydalanuvchiga bekor qilish sababi yuborildi: <i>${escapeHtml(reasonText)}</i>`, { parse_mode: 'HTML' });
       return;
     }
 
@@ -3462,38 +3426,6 @@ export function initBot(token: string, channelPublisher: ChannelPublisher, webAp
     await executePublishAd(ctx);
   });
 
-  // Re-check referrals and publish
-  bot.callbackQuery('check_refs_and_publish', async (ctx) => {
-    const userId = ctx.from?.id;
-    if (!userId) return;
-    await ctx.answerCallbackQuery();
-
-    if (ctx.session.step !== 'confirm_publish' || !ctx.session.title || !ctx.session.phone) {
-      await ctx.reply("⚠️ Ushbu eʼlon allaqachon yuborilgan yoki bekor qilingan.");
-      return;
-    }
-
-    const availableRefs = db.getAvailableReferrals(userId);
-    const requiredRefs = db.getRequiredReferrals();
-
-    if (requiredRefs <= 0) {
-      await executePublishAd(ctx);
-      return;
-    }
-
-    if (availableRefs >= requiredRefs) {
-      db.useReferralsForAd(userId, requiredRefs);
-      await ctx.reply(`🎉 <b>Tabriklaymiz! Sizda ${availableRefs} ta doʻst bor. ${requiredRefs} ta doʻst taklifi hisobidan eʼloningiz chiqarilmoqda!</b>`, { parse_mode: 'HTML' });
-      await executePublishAd(ctx);
-    } else {
-      const needed = requiredRefs - availableRefs;
-      await ctx.reply(
-        `⚠️ Hozircha sizda <b>${availableRefs} ta</b> doʻst bor. Eʼlonni chiqarish uchun yana <b>${needed} ta</b> doʻstingiz botga kirishi kerak!`,
-        { parse_mode: 'HTML' }
-      );
-    }
-  });
-
   // Show card details for payment & wait for receipt
   bot.callbackQuery('publish_show_card', async (ctx) => {
     const settings = db.getSettings();
@@ -3546,15 +3478,6 @@ export function initBot(token: string, channelPublisher: ChannelPublisher, webAp
       return;
     }
     await handlePublishMonetization(ctx, userId);
-  });
-
-  bot.callbackQuery('publish_final_execute', async (ctx) => {
-    await ctx.answerCallbackQuery();
-    if (ctx.session.step !== 'confirm_publish' || !ctx.session.title || !ctx.session.phone) {
-      await ctx.reply("⚠️ Ushbu eʼlon allaqachon yuborilgan yoki bekor qilingan.");
-      return;
-    }
-    await executePublishAd(ctx);
   });
 
   async function executePublishAd(ctx: MyContext) {

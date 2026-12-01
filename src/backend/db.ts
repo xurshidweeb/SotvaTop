@@ -970,13 +970,6 @@ class Database {
     }
   }
 
-  public clearAllAds(): number {
-    const count = this.ads.length;
-    this.ads = [];
-    this.save();
-    return count;
-  }
-
   public getStats() {
     const activeAds = this.ads.filter(a => a.status === 'active' || !a.status);
     return {
