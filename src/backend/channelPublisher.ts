@@ -112,7 +112,13 @@ export class ChannelPublisher {
     }
 
     // 2. If we have web image URLs
-    const targetImageUrl = webImages.length > 0 ? webImages[0] : defaultBanner;
+    let targetImageUrl = webImages.length > 0 ? webImages[0] : defaultBanner;
+    if (targetImageUrl.startsWith('/')) {
+      const origin = (miniAppUrl && miniAppUrl.startsWith('https://'))
+        ? new URL(miniAppUrl).origin
+        : 'https://sotvatop.onrender.com';
+      targetImageUrl = `${origin}${targetImageUrl}`;
+    }
     try {
       const photoMsg = await this.bot.api.sendPhoto(targetChannel, targetImageUrl, {
         caption: caption,

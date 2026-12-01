@@ -4,17 +4,18 @@ import dotenv from 'dotenv';
 import path from 'path';
 import fs from 'fs';
 import multer from 'multer';
-import { db } from './db';
+import { db, DATA_DIR } from './db';
 import { CATEGORIES } from '../shared/categories';
 import { ChannelPublisher } from './channelPublisher';
 import { initBot } from './bot';
 import { optimizeAndSaveImage } from './imageOptimizer';
+import { InputFile } from 'grammy';
 
 dotenv.config();
 
 const app = express();
 const PORT = process.env.PORT || 5000;
-const UPLOAD_DIR = path.join(process.cwd(), 'uploads');
+const UPLOAD_DIR = path.join(DATA_DIR, 'uploads');
 
 if (!fs.existsSync(UPLOAD_DIR)) {
   fs.mkdirSync(UPLOAD_DIR, { recursive: true });
@@ -46,14 +47,18 @@ const upload = multer({
 
 app.use(cors());
 app.use(express.json());
-app.use('/uploads', express.static(UPLOAD_DIR));
+app.use('/uploads', express.static(UPLOAD_DIR, { maxAge: '365d', immutable: true }));
 app.use('/public', express.static(path.join(process.cwd(), 'public')));
 
 // Channel publisher & Telegram Bot initialization
 const channelPublisher = new ChannelPublisher(null, process.env.TELEGRAM_CHANNEL_ID || '-1004421191934');
 
 const BOT_TOKEN = process.env.TELEGRAM_BOT_TOKEN || '9277321787:AAHnRHa1Vv-p3xVpL6BfVcn7QBYGvO_cyOs';
-const WEBAPP_URL = process.env.WEBAPP_URL || process.env.RENDER_EXTERNAL_URL || 'https://sotvatop.onrender.com';
+const WEBAPP_URL =
+  process.env.WEBAPP_URL ||
+  process.env.RENDER_EXTERNAL_URL ||
+  (process.env.RAILWAY_PUBLIC_DOMAIN ? `https://${process.env.RAILWAY_PUBLIC_DOMAIN}` : '') ||
+  'https://sotvatop.onrender.com';
 
 let botInstance: any = null;
 
@@ -221,11 +226,25 @@ app.post('/api/upload', upload.array('images', 7), async (req, res) => {
 
     const host = req.get('host');
     const protocol = req.protocol;
+    const storageChatId = process.env.TELEGRAM_STORAGE_CHAT_ID;
     const urls: string[] = [];
 
     for (const f of files) {
       try {
         const buffer = await fs.promises.readFile(f.path);
+        if (botInstance && storageChatId) {
+          try {
+            const msg = await botInstance.api.sendPhoto(storageChatId, new InputFile(buffer, f.originalname || 'photo.jpg'));
+            const best = msg?.photo?.[msg.photo.length - 1];
+            if (best?.file_id) {
+              await fs.promises.unlink(f.path).catch(() => {});
+              urls.push(`/api/tg-photo/${best.file_id}`);
+              continue;
+            }
+          } catch (tgErr) {
+            console.warn('[Upload] Telegram storage failed, falling back to local disk:', tgErr);
+          }
+        }
         const opt = await optimizeAndSaveImage(buffer, 'web');
         await fs.promises.unlink(f.path).catch(() => {});
         urls.push(`${protocol}://${host}${opt.webUrl}`);
@@ -237,6 +256,77 @@ app.post('/api/upload', upload.array('images', 7), async (req, res) => {
     res.json({ success: true, count: urls.length, urls });
   } catch (err: any) {
     res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+// 5.1 Proxy Telegram-hosted photos securely (0 MB server disk!)
+const tgFilePathCache = new Map<string, { filePath: string; expiresAt: number }>();
+
+async function resolveTelegramFileUrl(fileId: string, forceRefresh = false): Promise<string | null> {
+  if (!BOT_TOKEN || BOT_TOKEN === 'YOUR_TELEGRAM_BOT_TOKEN_HERE') return null;
+
+  const now = Date.now();
+  if (!forceRefresh) {
+    const cached = tgFilePathCache.get(fileId);
+    if (cached && cached.expiresAt > now) {
+      return `https://api.telegram.org/file/bot${BOT_TOKEN}/${cached.filePath}`;
+    }
+  }
+
+  let filePath: string | undefined;
+  if (botInstance) {
+    const fileInfo = await botInstance.api.getFile(fileId);
+    filePath = fileInfo?.file_path;
+  } else {
+    const tgRes = await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/getFile?file_id=${encodeURIComponent(fileId)}`);
+    const tgJson = await tgRes.json() as any;
+    filePath = tgJson?.result?.file_path;
+  }
+
+  if (!filePath) return null;
+
+  if (tgFilePathCache.size > 2000) {
+    tgFilePathCache.clear();
+  }
+  tgFilePathCache.set(fileId, {
+    filePath,
+    expiresAt: now + 30 * 60 * 1000
+  });
+
+  return `https://api.telegram.org/file/bot${BOT_TOKEN}/${filePath}`;
+}
+
+app.get('/api/tg-photo/:fileId', async (req, res) => {
+  try {
+    const { fileId } = req.params;
+    if (!fileId || !/^[a-zA-Z0-9_-]{10,200}$/.test(fileId)) {
+      return res.status(400).send('Invalid fileId');
+    }
+
+    let fileUrl = await resolveTelegramFileUrl(fileId, false);
+    if (!fileUrl) {
+      return res.status(404).send('Photo not found');
+    }
+
+    let upstream = await fetch(fileUrl);
+    if (!upstream.ok) {
+      fileUrl = await resolveTelegramFileUrl(fileId, true);
+      if (!fileUrl) return res.status(404).send('Photo not found');
+      upstream = await fetch(fileUrl);
+    }
+
+    if (!upstream.ok) {
+      return res.status(404).send('Photo unavailable');
+    }
+
+    const contentType = upstream.headers.get('content-type') || 'image/jpeg';
+    const arrayBuffer = await upstream.arrayBuffer();
+    res.setHeader('Content-Type', contentType);
+    res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+    return res.send(Buffer.from(arrayBuffer));
+  } catch (err: any) {
+    console.warn('[tg-photo proxy error]:', err?.message || err);
+    return res.status(502).send('Failed to fetch photo');
   }
 });
 

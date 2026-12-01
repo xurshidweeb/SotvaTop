@@ -1,8 +1,9 @@
 import sharp from 'sharp';
 import fs from 'fs';
 import path from 'path';
+import { DATA_DIR } from './db';
 
-const UPLOAD_DIR = path.join(process.cwd(), 'uploads');
+const UPLOAD_DIR = path.join(DATA_DIR, 'uploads');
 
 // Ensure upload directory exists
 if (!fs.existsSync(UPLOAD_DIR)) {

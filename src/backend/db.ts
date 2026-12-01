@@ -4,11 +4,37 @@ import { Ad, CreateAdInput, BotSettings, RequiredChannel, UserProfile, Category,
 import { CATEGORIES } from '../shared/categories';
 import { v4 as uuidv4 } from 'uuid';
 
-const DB_FILE = path.join(process.cwd(), 'database.json');
-const SETTINGS_FILE = path.join(process.cwd(), 'settings.json');
-const JOIN_REQUESTS_FILE = path.join(process.cwd(), 'join_requests.json');
-const USERS_FILE = path.join(process.cwd(), 'users.json');
-const CATEGORIES_FILE = path.join(process.cwd(), 'categories.json');
+export const DATA_DIR = process.env.DATA_DIR || process.env.RAILWAY_VOLUME_MOUNT_PATH || process.cwd();
+
+try {
+  if (!fs.existsSync(DATA_DIR)) {
+    fs.mkdirSync(DATA_DIR, { recursive: true });
+  }
+} catch (err) {
+  console.error('Failed to ensure DATA_DIR:', err);
+}
+
+function resolveDataFile(filename: string): string {
+  const targetPath = path.join(DATA_DIR, filename);
+  if (DATA_DIR !== process.cwd() && !fs.existsSync(targetPath)) {
+    const seedPath = path.join(process.cwd(), filename);
+    if (fs.existsSync(seedPath)) {
+      try {
+        fs.copyFileSync(seedPath, targetPath);
+        console.log(`[Database] Boshlang'ich fayl ko'chirildi -> ${targetPath}`);
+      } catch (err) {
+        console.error(`[Database] Failed to seed ${filename} to ${DATA_DIR}:`, err);
+      }
+    }
+  }
+  return targetPath;
+}
+
+const DB_FILE = resolveDataFile('database.json');
+const SETTINGS_FILE = resolveDataFile('settings.json');
+const JOIN_REQUESTS_FILE = resolveDataFile('join_requests.json');
+const USERS_FILE = resolveDataFile('users.json');
+const CATEGORIES_FILE = resolveDataFile('categories.json');
 
 export const INITIAL_ADS: Ad[] = [
   {
@@ -475,6 +501,19 @@ class Database {
         if (!Array.isArray(this.ads) || this.ads.length === 0) {
           this.ads = INITIAL_ADS;
           this.save();
+        } else {
+          let migrated = false;
+          for (const ad of this.ads) {
+            if (ad.telegramPhotoIds && ad.telegramPhotoIds.length > 0 && Array.isArray(ad.images)) {
+              for (let i = 0; i < ad.images.length; i++) {
+                if (typeof ad.images[i] === 'string' && ad.images[i].startsWith('/uploads/') && ad.telegramPhotoIds[i]) {
+                  ad.images[i] = `/api/tg-photo/${ad.telegramPhotoIds[i]}`;
+                  migrated = true;
+                }
+              }
+            }
+          }
+          if (migrated) this.save();
         }
       } else {
         this.ads = INITIAL_ADS;

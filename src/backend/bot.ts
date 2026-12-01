@@ -3,9 +3,6 @@ import { CATEGORIES, UZBEK_REGIONS } from '../shared/categories';
 import { db } from './db';
 import { ChannelPublisher, formatKeyLabel, buildTelegramUrl } from './channelPublisher';
 import { Ad, RequiredChannel } from '../shared/types';
-import { optimizeAndSaveImage } from './imageOptimizer';
-import fs from 'fs';
-import path from 'path';
 
 interface SearchQueryState {
   categoryId?: string;
@@ -1652,7 +1649,7 @@ export function initBot(token: string, channelPublisher: ChannelPublisher, webAp
       const photoToSend = (ad.telegramPhotoIds && ad.telegramPhotoIds.length > 0)
         ? ad.telegramPhotoIds[0]
         : (ad.images && ad.images.length > 0 && !ad.images[0].includes('api.telegram.org'))
-          ? (ad.images[0].startsWith('/uploads') ? `${baseUrl}${ad.images[0]}` : ad.images[0])
+          ? (ad.images[0].startsWith('/') ? `${baseUrl}${ad.images[0]}` : ad.images[0])
           : null;
 
       if (photoToSend) {
@@ -1759,7 +1756,7 @@ export function initBot(token: string, channelPublisher: ChannelPublisher, webAp
       const photoToSend = (ad.telegramPhotoIds && ad.telegramPhotoIds.length > 0)
         ? ad.telegramPhotoIds[0]
         : (ad.images && ad.images.length > 0 && !ad.images[0].includes('api.telegram.org'))
-          ? (ad.images[0].startsWith('/uploads') ? `${baseUrl}${ad.images[0]}` : ad.images[0])
+          ? (ad.images[0].startsWith('/') ? `${baseUrl}${ad.images[0]}` : ad.images[0])
           : null;
 
       if (photoToSend) {
@@ -1967,7 +1964,7 @@ export function initBot(token: string, channelPublisher: ChannelPublisher, webAp
     const photoToSend = (d.telegramPhotoIds && d.telegramPhotoIds.length > 0)
       ? d.telegramPhotoIds[0]
       : (d.images && d.images.length > 0 && !d.images[0].includes('api.telegram.org'))
-        ? (d.images[0].startsWith('/uploads') ? `${baseUrl}${d.images[0]}` : d.images[0])
+        ? (d.images[0].startsWith('/') ? `${baseUrl}${d.images[0]}` : d.images[0])
         : null;
 
     let photoSent = false;
@@ -2309,23 +2306,16 @@ export function initBot(token: string, channelPublisher: ChannelPublisher, webAp
         ctx.session.editDraft.images = [];
       }
 
-      ctx.session.editDraft.telegramPhotoIds.push(bestPhoto.file_id);
-
-      try {
-        const file = await ctx.api.getFile(bestPhoto.file_id);
-        if (file.file_path) {
-          const fileUrl = `https://api.telegram.org/file/bot${token}/${file.file_path}`;
-          const res = await fetch(fileUrl);
-          if (res.ok) {
-            const arrayBuffer = await res.arrayBuffer();
-            const optimized = await optimizeAndSaveImage(Buffer.from(arrayBuffer), 'tg');
-            ctx.session.editDraft.images.push(optimized.webUrl);
-            console.log(`[Bot Edit] Foto siqildi va saqlandi: ${optimized.webUrl} (${optimized.sizeKb} KB)`);
-          }
-        }
-      } catch (e) {
-        console.warn("Could not download/compress edit photo:", e);
+      if (ctx.session.editDraft.telegramPhotoIds.length >= 7) {
+        const kb = new InlineKeyboard()
+          .text(`✅ Rasmlar yetarli (7 ta) -> Koʻrib chiqish`, 'edit_photos_done').row()
+          .text('❌ Bekor qilish', 'edit_cancel');
+        await ctx.reply("⚠️ Koʻpi bilan 7 ta rasm yuklash mumkin. Davom etish uchun pastdagi tugmani bosing:", { reply_markup: kb });
+        return;
       }
+
+      ctx.session.editDraft.telegramPhotoIds.push(bestPhoto.file_id);
+      ctx.session.editDraft.images.push(`/api/tg-photo/${bestPhoto.file_id}`);
 
       const totalPhotos = ctx.session.editDraft.images.length;
       const kb = new InlineKeyboard()
@@ -2333,7 +2323,7 @@ export function initBot(token: string, channelPublisher: ChannelPublisher, webAp
         .text('❌ Bekor qilish', 'edit_cancel');
 
       await ctx.reply(
-        `📸 <b>Yangi rasm qabul qilindi va siqildi (Jami: ${totalPhotos} ta).</b>\n\n` +
+        `📸 <b>Yangi rasm qabul qilindi va saqlandi (Jami: ${totalPhotos} ta).</b>\n\n` +
         `Yana rasm yuborishingiz yoki yakunlash uchun pastdagi tugmani bosishingiz mumkin:`,
         { parse_mode: 'HTML', reply_markup: kb }
       );
@@ -2347,31 +2337,23 @@ export function initBot(token: string, channelPublisher: ChannelPublisher, webAp
     const photos = ctx.message?.photo;
     if (!photos || photos.length === 0) return;
 
-    // Highest resolution photo file_id
-    const bestPhoto = photos[photos.length - 1];
     ctx.session.telegramPhotoIds = ctx.session.telegramPhotoIds || [];
     ctx.session.images = ctx.session.images || [];
 
-    ctx.session.telegramPhotoIds.push(bestPhoto.file_id);
-
-    // Save & compress image to server uploads directory
-    try {
-      const file = await ctx.api.getFile(bestPhoto.file_id);
-      if (file.file_path) {
-        const fileUrl = `https://api.telegram.org/file/bot${token}/${file.file_path}`;
-        const res = await fetch(fileUrl);
-        if (res.ok) {
-          const arrayBuffer = await res.arrayBuffer();
-          const optimized = await optimizeAndSaveImage(Buffer.from(arrayBuffer), 'tg');
-          ctx.session.images.push(optimized.webUrl);
-          console.log(`[Bot] Foto muvaffaqiyatli siqildi va saqlandi: ${optimized.webUrl} (${optimized.sizeKb} KB)`);
-        } else {
-          console.warn("[Bot] Photo fetch failed with status:", res.status);
-        }
-      }
-    } catch (e) {
-      console.warn("Could not download/compress photo:", e);
+    if (ctx.session.telegramPhotoIds.length >= 7) {
+      const finishKb = new Keyboard()
+        .text(`✅ Rasmlar yetarli (7 ta yuklandi) -> Davom etish`)
+        .resized();
+      await ctx.reply("⚠️ Koʻpi bilan 7 ta rasm yuklash mumkin. Davom etish uchun pastdagi tugmani bosing:", {
+        reply_markup: finishKb
+      });
+      return;
     }
+
+    // Highest resolution photo file_id (stored permanently on Telegram servers - 0 MB disk usage!)
+    const bestPhoto = photos[photos.length - 1];
+    ctx.session.telegramPhotoIds.push(bestPhoto.file_id);
+    ctx.session.images.push(`/api/tg-photo/${bestPhoto.file_id}`);
 
     const currentCount = ctx.session.telegramPhotoIds.length;
 
@@ -2379,7 +2361,7 @@ export function initBot(token: string, channelPublisher: ChannelPublisher, webAp
       .text(`✅ Rasmlar yetarli (${currentCount} ta yuklandi) -> Davom etish`)
       .resized();
 
-    await ctx.reply(`📸 <b>Rasm qabul qilindi va siqildi (${currentCount}/7 ta).</b>\nSiz yana rasm yuborishingiz yoki pastdagi tugmani bosib davom etishingiz mumkin:`, {
+    await ctx.reply(`📸 <b>Rasm qabul qilindi (${currentCount}/7 ta).</b>\nSiz yana rasm yuborishingiz yoki pastdagi tugmani bosib davom etishingiz mumkin:`, {
       parse_mode: 'HTML',
       reply_markup: finishKb
     });
