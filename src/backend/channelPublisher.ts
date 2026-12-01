@@ -44,7 +44,7 @@ export class ChannelPublisher {
     if (ad.attributes) {
       for (const [key, value] of Object.entries(ad.attributes)) {
         if (value) {
-          lines.push(`• <b>${formatKeyLabel(key)}:</b> ${escapeHtml(String(value))}`);
+          lines.push(`• <b>${escapeHtml(formatKeyLabel(key, ad.categoryId))}:</b> ${escapeHtml(String(value))}`);
         }
       }
     }
@@ -75,13 +75,15 @@ export class ChannelPublisher {
     }
 
     const caption = this.formatAdCaption(ad, miniAppUrl);
-    const cleanTelegram = ad.telegram.replace('@', '').trim();
     const botUsername = 'sotvatopbot';
+    const tgUrl = buildTelegramUrl(ad.telegram);
 
     // Telegram inline buttons
-    const keyboard = new InlineKeyboard()
-      .url(`💬 Telegram Lichka`, `https://t.me/${cleanTelegram}`)
-      .url(`📞 Telefon kontakt`, `https://t.me/${botUsername}?start=tel_${ad.id}`);
+    const keyboard = new InlineKeyboard();
+    if (tgUrl) {
+      keyboard.url(`💬 Telegram Lichka`, tgUrl);
+    }
+    keyboard.url(`📞 Telefon kontakt`, `https://t.me/${botUsername}?start=tel_${ad.id}`);
 
     if (miniAppUrl && miniAppUrl.startsWith('https://')) {
       keyboard.row().url(`🛍 Mini Appda koʻrish`, miniAppUrl);
@@ -150,12 +152,14 @@ export class ChannelPublisher {
 
     try {
       const caption = this.formatAdCaption(ad, miniAppUrl);
-      const cleanTelegram = ad.telegram.replace('@', '').trim();
       const botUsername = 'sotvatopbot';
+      const tgUrl = buildTelegramUrl(ad.telegram);
 
-      const keyboard = new InlineKeyboard()
-        .url(`💬 Telegram Lichka`, `https://t.me/${cleanTelegram}`)
-        .url(`📞 Telefon kontakt`, `https://t.me/${botUsername}?start=tel_${ad.id}`);
+      const keyboard = new InlineKeyboard();
+      if (tgUrl) {
+        keyboard.url(`💬 Telegram Lichka`, tgUrl);
+      }
+      keyboard.url(`📞 Telefon kontakt`, `https://t.me/${botUsername}?start=tel_${ad.id}`);
 
       if (miniAppUrl && miniAppUrl.startsWith('https://')) {
         keyboard.row().url(`🛍 Mini Appda koʻrish`, miniAppUrl);
@@ -266,7 +270,29 @@ function escapeHtml(text: string): string {
     .replace(/>/g, '&gt;');
 }
 
-export function formatKeyLabel(key: string): string {
+export function buildTelegramUrl(raw?: string): string | null {
+  if (!raw) return null;
+  const trimmed = raw.trim();
+  if (/^https?:\/\/t\.me\/[a-zA-Z0-9_+]{3,}$/.test(trimmed)) {
+    return trimmed;
+  }
+  const clean = trimmed.replace(/^@/, '').replace(/\s+/g, '');
+  if (/^[a-zA-Z0-9_]{3,32}$/.test(clean)) {
+    return `https://t.me/${clean}`;
+  }
+  const phoneDigits = clean.replace(/[^\d+]/g, '');
+  if (/^\+?\d{9,15}$/.test(phoneDigits)) {
+    return `https://t.me/${phoneDigits.startsWith('+') ? phoneDigits : '+' + phoneDigits}`;
+  }
+  return null;
+}
+
+export function formatKeyLabel(key: string, categoryId?: string): string {
+  if (categoryId) {
+    const cat = db.getCategoryById(categoryId);
+    const field = cat?.fields?.find(f => f.id === key);
+    if (field?.label) return field.label;
+  }
   const map: Record<string, string> = {
     brand: 'Marka',
     model: 'Model',
