@@ -290,6 +290,40 @@ const DEFAULT_SETTINGS: BotSettings = {
   adminIds: [6873538625] // Admin Telegram ID
 };
 
+const SEED_FAKE_AD_IDS = new Set<string>([
+  'ad-1796023975399-e877fd96',
+  'ad-phone-iphone15promax',
+  'ad-phone-samsung-s24ultra',
+  'ad-phone-iphone13-midnight',
+  'ad-phone-xiaomi14',
+  'ad-phone-applewatch-ultra2',
+  'ad-car-chevrolet-gentra-2022',
+  'ad-car-byd-song-plus',
+  'ad-car-tracker2-redline',
+  'ad-car-kia-k5-2023',
+  'ad-car-onix-premier-turbo',
+  'ad-comp-macbook-pro-m3',
+  'ad-comp-asus-rog-strix-laptop',
+  'ad-comp-macbook-air-m2',
+  'ad-comp-gaming-pc-setup',
+  'ad-appliance-lg-washing-machine',
+  'ad-appliance-samsung-fridge',
+  'ad-appliance-artel-smarttv55',
+  'ad-appliance-midea-ac',
+  'ad-furniture-kitchen-mdf',
+  'ad-furniture-corner-sofa',
+  'ad-furniture-bedroom-set',
+  'ad-real-estate-apartment-yunusabad',
+  'ad-real-estate-chilonzor-2room',
+  'ad-real-estate-samarkand-yard',
+  'ad-job-smm-specialist',
+  'ad-job-frontend-developer',
+  'ad-job-sales-consultant',
+  'ad-service-home-renovation',
+  'ad-service-cargo-transport',
+  'ad-service-plumbing'
+]);
+
 class Database {
   private ads: Ad[] = [];
   private settings: BotSettings = DEFAULT_SETTINGS;
@@ -303,6 +337,51 @@ class Database {
     this.loadJoinRequests();
     this.loadUsers();
     this.loadCategories();
+    this.runOneTimeMigrations();
+  }
+
+  private runOneTimeMigrations() {
+    let settingsChanged = false;
+
+    if (!this.settings._v2FakeAdsCleared) {
+      const before = this.ads.length;
+      this.ads = this.ads.filter(ad => !SEED_FAKE_AD_IDS.has(ad.id));
+      if (this.ads.length !== before) {
+        this.save();
+        console.log(`[Database] ${before - this.ads.length} ta soxta (namuna) e'lon tozalandi.`);
+      }
+      this.settings._v2FakeAdsCleared = true;
+      settingsChanged = true;
+    }
+
+    if (!this.settings._v2WomenCategoriesAdded) {
+      const newIds = ['beauty', 'women'];
+      let catsChanged = false;
+      for (const cid of newIds) {
+        if (!this.categories.some(c => c.id === cid)) {
+          const defCat = CATEGORIES.find(c => c.id === cid);
+          if (defCat) {
+            const otherIdx = this.categories.findIndex(c => c.id === 'other');
+            if (otherIdx !== -1) {
+              this.categories.splice(otherIdx, 0, defCat);
+            } else {
+              this.categories.push(defCat);
+            }
+            catsChanged = true;
+          }
+        }
+      }
+      if (catsChanged) {
+        this.saveCategories();
+        console.log('[Database] Ayollar va kosmetika kategoriyalari qo‘shildi.');
+      }
+      this.settings._v2WomenCategoriesAdded = true;
+      settingsChanged = true;
+    }
+
+    if (settingsChanged) {
+      this.saveSettings();
+    }
   }
 
   private loadCategories() {
@@ -498,8 +577,8 @@ class Database {
       if (fs.existsSync(DB_FILE)) {
         const raw = fs.readFileSync(DB_FILE, 'utf-8');
         this.ads = JSON.parse(raw);
-        if (!Array.isArray(this.ads) || this.ads.length === 0) {
-          this.ads = INITIAL_ADS;
+        if (!Array.isArray(this.ads)) {
+          this.ads = [];
           this.save();
         } else {
           let migrated = false;
@@ -516,12 +595,12 @@ class Database {
           if (migrated) this.save();
         }
       } else {
-        this.ads = INITIAL_ADS;
+        this.ads = [];
         this.save();
       }
     } catch (err) {
-      console.error('Failed to load database, using defaults:', err);
-      this.ads = INITIAL_ADS;
+      console.error('Failed to load database, starting empty:', err);
+      this.ads = [];
     }
   }
 
@@ -822,11 +901,19 @@ class Database {
     }
   }
 
+  public clearAllAds(): number {
+    const count = this.ads.length;
+    this.ads = [];
+    this.save();
+    return count;
+  }
+
   public getStats() {
+    const activeAds = this.ads.filter(a => a.status === 'active' || !a.status);
     return {
-      totalAds: this.ads.length,
+      totalAds: activeAds.length,
       categoriesCount: this.categories.length,
-      totalViews: this.ads.reduce((acc, a) => acc + (a.views || 0), 0)
+      totalViews: activeAds.reduce((acc, a) => acc + (a.views || 0), 0)
     };
   }
 }

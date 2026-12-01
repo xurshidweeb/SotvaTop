@@ -116,7 +116,7 @@ export class ChannelPublisher {
     if (targetImageUrl.startsWith('/')) {
       const origin = (miniAppUrl && miniAppUrl.startsWith('https://'))
         ? new URL(miniAppUrl).origin
-        : 'https://sotvatop.onrender.com';
+        : 'https://sotvatop-production.up.railway.app';
       targetImageUrl = `${origin}${targetImageUrl}`;
     }
     try {
@@ -241,7 +241,9 @@ function buildProductHashtags(ad: Ad): string {
     furniture: ['Mebellar'],
     realestate: ['KochmasMulk'],
     jobs: ['Ish', 'Vakansiya'],
-    services: ['Xizmatlar']
+    services: ['Xizmatlar'],
+    beauty: ['Kosmetika', 'Gozallik'],
+    women: ['AyollarKiyimi', 'Moda']
   };
 
   const catTags = categoryTagMap[ad.categoryId] || ['Bozor'];
@@ -330,7 +332,12 @@ export function formatKeyLabel(key: string, categoryId?: string): string {
     rooms: 'Xonalar',
     area: 'Maydon',
     floor: 'Qavat',
-    renovation: 'Remont'
+    renovation: 'Remont',
+    productType: 'Mahsulot turi',
+    origin: 'Sifati / Ishlab chiqarish',
+    clothingType: 'Kiyim turi',
+    size: 'Oʻlchami',
+    season: 'Mavsum'
   };
   return map[key] || key;
 }

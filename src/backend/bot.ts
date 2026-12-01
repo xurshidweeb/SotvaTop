@@ -91,7 +91,7 @@ export function initBot(token: string, channelPublisher: ChannelPublisher, webAp
       ? url
       : (webAppUrl && webAppUrl.startsWith('https://'))
         ? webAppUrl
-        : 'https://sotvatop.onrender.com';
+        : 'https://sotvatop-production.up.railway.app';
     return candidate.replace(/\/$/, '');
   }
 
@@ -398,7 +398,8 @@ export function initBot(token: string, channelPublisher: ChannelPublisher, webAp
       .text(`🗂 Kategoriyalar boshqaruvi (${catCount})`, 'admin_manage_categories').row()
       .text(`📢 Majburiy kanallar (${settings.requiredChannels.length})`, 'admin_list_channels').row()
       .text(`➕ Yangi kanal qoʻshish`, 'admin_add_channel').row()
-      .text(`🗑 Eʼlonni oʻchirish (Moderatsiya)`, 'admin_delete_ad_prompt');
+      .text(`🗑 Eʼlonni oʻchirish (Moderatsiya)`, 'admin_delete_ad_prompt').row()
+      .text(`🧹 Barcha eʼlonlarni 0 qilish`, 'admin_clear_all_ask');
 
     await ctx.reply(text, { parse_mode: 'HTML', reply_markup: kb });
   }
@@ -536,6 +537,25 @@ export function initBot(token: string, channelPublisher: ChannelPublisher, webAp
       `• ⚠️ <b>Muallif:</b> Ogohlantirish xabari yuborildi`,
       { parse_mode: 'HTML', reply_markup: new InlineKeyboard().text('⬅️ Admin panel', 'admin_back') }
     );
+  });
+
+  bot.callbackQuery('admin_clear_all_ask', async (ctx) => {
+    await ctx.answerCallbackQuery();
+    const count = db.getStats().totalAds;
+    const kb = new InlineKeyboard()
+      .text(`🗑 Ha, barcha (${count} ta) eʼlonni oʻchirish!`, 'admin_clear_all_confirm').row()
+      .text('❌ Bekor qilish', 'admin_back');
+    await ctx.reply(
+      `⚠️ <b>DIQQAT! Sayt va bot bazasidagi BARCHA (${count} ta) eʼlonni 0 qilib oʻchirmoqchimisiz?</b>\n\n<i>(Kategoriyalar va karta sozlamalari saqlanib qoladi)</i>`,
+      { parse_mode: 'HTML', reply_markup: kb }
+    );
+  });
+
+  bot.callbackQuery('admin_clear_all_confirm', async (ctx) => {
+    await ctx.answerCallbackQuery({ text: "Tozalandi!" });
+    const cleared = db.clearAllAds();
+    await ctx.reply(`✅ <b>${cleared} ta eʼlon oʻchirildi! Baza 0 holatiga keltirildi.</b>`, { parse_mode: 'HTML' });
+    await showAdminMenu(ctx);
   });
 
   bot.callbackQuery('admin_toggle_mode', async (ctx) => {

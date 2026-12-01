@@ -64,6 +64,8 @@ export interface BotSettings {
   paymentDetails: string; // e.g. "8600 0000 0000 0000 (Click / Payme)"
   requiredChannels: RequiredChannel[];
   adminIds: number[];
+  _v2FakeAdsCleared?: boolean;
+  _v2WomenCategoriesAdded?: boolean;
 }
 
 export interface UserProfile {

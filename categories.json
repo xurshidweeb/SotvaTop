@@ -452,6 +452,114 @@
     ]
   },
   {
+    "id": "beauty",
+    "name": "💄 Kosmetika va Goʻzallik",
+    "icon": "Sparkles",
+    "description": "Parfyumeriya, yuz va teri parvarishi, dekorativ kosmetika, soch va tirnoq vositalari",
+    "defaultBanner": "https://images.unsplash.com/photo-1596462502278-27bfdc403348?w=1000&q=80",
+    "fields": [
+      {
+        "id": "productType",
+        "label": "Mahsulot turi",
+        "type": "select",
+        "options": [
+          "Yuz va teri parvarishi",
+          "Dekorativ kosmetika",
+          "Atir-upa (Parfyumeriya)",
+          "Soch parvarishi",
+          "Manikyur va tirnoq vositalari",
+          "Sumka va taqinchoqlar",
+          "Boshqa goʻzallik vositasi"
+        ],
+        "required": true
+      },
+      {
+        "id": "brand",
+        "label": "Brendi",
+        "type": "text",
+        "required": true,
+        "placeholder": "Masalan: Dior, Chanel, L’Oréal, Maybelline, Oriflame, Koreya brendi"
+      },
+      {
+        "id": "origin",
+        "label": "Ishlab chiqarilgan / Sifati",
+        "type": "select",
+        "options": [
+          "Original",
+          "Lyuks kopiya",
+          "Koreya kosmetikasi",
+          "Turkiya / Yevropa",
+          "Boshqa"
+        ],
+        "required": true
+      },
+      {
+        "id": "condition",
+        "label": "Holati",
+        "type": "select",
+        "options": [
+          "Yangi (Upakovka, ochilmagan)",
+          "Ochilgan / Deyarli yangi"
+        ],
+        "required": true
+      }
+    ]
+  },
+  {
+    "id": "women",
+    "name": "👗 Ayollar kiyimi va Aksessuarlar",
+    "icon": "ShoppingBag",
+    "description": "Ayollar va qizlar uchun koʻylaklar, ustki kiyimlar, poyabzallar, sumkalar, roʻmol va hijob liboslari",
+    "defaultBanner": "https://images.unsplash.com/photo-1483985988655-763728e1935b?w=1000&q=80",
+    "fields": [
+      {
+        "id": "clothingType",
+        "label": "Kiyim yoki buyum turi",
+        "type": "select",
+        "options": [
+          "Koʻylak (Kundalik / Bazm)",
+          "Ustki kiyim (Kurtka, Palto)",
+          "Oyoq kiyim (Tufli, Krossovka)",
+          "Sumka va hamyonlar",
+          "Roʻmol va hijob liboslari",
+          "Sport kiyimi",
+          "Boshqa ayollar buyumi"
+        ],
+        "required": true
+      },
+      {
+        "id": "size",
+        "label": "Oʻlchami (Razmer)",
+        "type": "text",
+        "required": true,
+        "placeholder": "Masalan: S, M, L, XL yoki 36, 38, 40"
+      },
+      {
+        "id": "season",
+        "label": "Mavsumi",
+        "type": "select",
+        "options": [
+          "Yozgi",
+          "Bahor / Kuzgi",
+          "Qishki",
+          "Universal (Har faslga)"
+        ],
+        "required": false
+      },
+      {
+        "id": "condition",
+        "label": "Holati",
+        "type": "select",
+        "options": [
+          "Yangi (Etiketkali)",
+          "Ideal (1-2 marta kiyilgan)",
+          "Yaxshi holatda"
+        ],
+        "required": true
+      }
+    ]
+  },
+  {
     "id": "other",
     "name": "📦 Boshqa tovar va xizmatlar",
     "icon": "Package",

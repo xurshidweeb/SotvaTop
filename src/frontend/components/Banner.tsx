@@ -90,11 +90,11 @@ export const Banner: React.FC<BannerProps> = ({
             <div className="p-3 rounded-xl bg-teal-900/60 text-left space-y-1 text-xs">
               <div className="flex justify-between text-teal-200">
                 <span>Jami eʼlonlar:</span>
-                <span className="font-bold text-white">{stats?.totalAds || '8+'} ta</span>
+                <span className="font-bold text-white">{stats?.totalAds ?? 0} ta</span>
               </div>
               <div className="flex justify-between text-teal-200">
                 <span>Boʻlimlar soni:</span>
-                <span className="font-bold text-white">8 ta</span>
+                <span className="font-bold text-white">{stats?.categoriesCount || 10} ta</span>
               </div>
               <div className="flex justify-between text-teal-200">
                 <span>Koʻrishlar soni:</span>

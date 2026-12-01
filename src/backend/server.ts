@@ -58,7 +58,9 @@ const WEBAPP_URL =
   process.env.WEBAPP_URL ||
   process.env.RENDER_EXTERNAL_URL ||
   (process.env.RAILWAY_PUBLIC_DOMAIN ? `https://${process.env.RAILWAY_PUBLIC_DOMAIN}` : '') ||
-  'https://sotvatop.onrender.com';
+  'https://sotvatop-production.up.railway.app';
+
+console.log(`[Server Config] DATA_DIR=${DATA_DIR} | WEBAPP_URL=${WEBAPP_URL}`);
 
 let botInstance: any = null;
 
