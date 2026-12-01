@@ -5,6 +5,7 @@ export interface FieldDefinition {
   label: string;
   type: 'text' | 'number' | 'select';
   options?: string[];
+  allowCustom?: boolean;
   required: boolean;
   placeholder?: string;
   unit?: string;

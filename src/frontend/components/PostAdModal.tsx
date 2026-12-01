@@ -31,6 +31,7 @@ export const PostAdModal: React.FC<PostAdModalProps> = ({
   const [phone, setPhone] = useState('+998');
   const [telegram, setTelegram] = useState(defaultTelegramUsername ? `@${defaultTelegramUsername.replace('@', '')}` : '');
   const [attributes, setAttributes] = useState<Record<string, any>>({});
+  const [customInputFields, setCustomInputFields] = useState<Record<string, boolean>>({});
   
   // Image handling
   const [images, setImages] = useState<string[]>([]);
@@ -205,6 +206,7 @@ export const PostAdModal: React.FC<PostAdModalProps> = ({
               onChange={(e) => {
                 setCategoryId(e.target.value);
                 setAttributes({});
+                setCustomInputFields({});
               }}
               className="w-full px-4 py-3 rounded-2xl bg-[#FAF8F2] border border-amber-200 text-sm font-semibold text-slate-800 focus:ring-2 focus:ring-teal-600 focus:outline-none"
             >
@@ -222,36 +224,66 @@ export const PostAdModal: React.FC<PostAdModalProps> = ({
             </h4>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              {selectedCategory.fields.map(field => (
-                <div key={field.id} className="space-y-1.5">
-                  <label className="block text-xs font-semibold text-slate-700">
-                    {field.label} {field.required && <span className="text-rose-500">*</span>}
-                  </label>
+              {selectedCategory.fields.map(field => {
+                const isCustomMode = !!field.allowCustom && !!customInputFields[field.id];
+                const visibleOptions = (field.options || []).filter(
+                  opt => !(field.allowCustom && opt.trim().toLowerCase() === 'boshqa')
+                );
+                return (
+                  <div key={field.id} className="space-y-1.5">
+                    <label className="block text-xs font-semibold text-slate-700">
+                      {field.label} {field.required && <span className="text-rose-500">*</span>}
+                    </label>
 
-                  {field.type === 'select' ? (
-                    <select
-                      value={attributes[field.id] || ''}
-                      onChange={(e) => handleAttributeChange(field.id, e.target.value)}
-                      required={field.required}
-                      className="w-full px-3.5 py-2.5 rounded-xl bg-white border border-amber-200 text-sm text-slate-800 focus:ring-2 focus:ring-teal-600 focus:outline-none"
-                    >
-                      <option value="">Tanlang...</option>
-                      {field.options?.map(opt => (
-                        <option key={opt} value={opt}>{opt}</option>
-                      ))}
-                    </select>
-                  ) : (
-                    <input
-                      type={field.type}
-                      value={attributes[field.id] || ''}
-                      onChange={(e) => handleAttributeChange(field.id, e.target.value)}
-                      placeholder={field.placeholder}
-                      required={field.required}
-                      className="w-full px-3.5 py-2.5 rounded-xl bg-white border border-amber-200 text-sm text-slate-800 placeholder-slate-400 focus:ring-2 focus:ring-teal-600 focus:outline-none"
-                    />
-                  )}
-                </div>
-              ))}
+                    {field.type === 'select' ? (
+                      <div className="space-y-2">
+                        <select
+                          value={isCustomMode ? '__custom__' : (attributes[field.id] || '')}
+                          onChange={(e) => {
+                            const val = e.target.value;
+                            if (val === '__custom__') {
+                              setCustomInputFields(prev => ({ ...prev, [field.id]: true }));
+                              handleAttributeChange(field.id, '');
+                            } else {
+                              setCustomInputFields(prev => ({ ...prev, [field.id]: false }));
+                              handleAttributeChange(field.id, val);
+                            }
+                          }}
+                          required={field.required && !isCustomMode}
+                          className="w-full px-3.5 py-2.5 rounded-xl bg-white border border-amber-200 text-sm text-slate-800 focus:ring-2 focus:ring-teal-600 focus:outline-none"
+                        >
+                          <option value="">Tanlang...</option>
+                          {visibleOptions.map(opt => (
+                            <option key={opt} value={opt}>{opt}</option>
+                          ))}
+                          {field.allowCustom && (
+                            <option value="__custom__">✍️ Boshqa (qoʻlda kiritish)</option>
+                          )}
+                        </select>
+                        {isCustomMode && (
+                          <input
+                            type="text"
+                            value={attributes[field.id] || ''}
+                            onChange={(e) => handleAttributeChange(field.id, e.target.value)}
+                            placeholder={`${field.label} ni qoʻlda kiriting...`}
+                            required={field.required}
+                            className="w-full px-3.5 py-2.5 rounded-xl bg-white border border-teal-400 text-sm text-slate-800 placeholder-slate-400 focus:ring-2 focus:ring-teal-600 focus:outline-none"
+                          />
+                        )}
+                      </div>
+                    ) : (
+                      <input
+                        type={field.type}
+                        value={attributes[field.id] || ''}
+                        onChange={(e) => handleAttributeChange(field.id, e.target.value)}
+                        placeholder={field.placeholder}
+                        required={field.required}
+                        className="w-full px-3.5 py-2.5 rounded-xl bg-white border border-amber-200 text-sm text-slate-800 placeholder-slate-400 focus:ring-2 focus:ring-teal-600 focus:outline-none"
+                      />
+                    )}
+                  </div>
+                );
+              })}
             </div>
           </div>
 

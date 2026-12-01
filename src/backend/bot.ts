@@ -865,7 +865,11 @@ export function initBot(token: string, channelPublisher: ChannelPublisher, webAp
     let text = `⚙️ <b>XUSUSIYAT: ${escapeHtml(field.label)}</b>\n\n`;
     text += `• Toifa: <b>${escapeHtml(cat.name)}</b>\n`;
     text += `• Turi: <b>${typeStr}</b>\n`;
-    text += `• Majburiyligi: <b>${field.required ? 'Majburiy 🔴' : 'Ixtiyoriy (oʻtkazib yuborish mumkin) 🟢'}</b>\n\n`;
+    text += `• Majburiyligi: <b>${field.required ? 'Majburiy 🔴' : 'Ixtiyoriy (oʻtkazib yuborish mumkin) 🟢'}</b>\n`;
+    if (field.type === 'select') {
+      text += `• Qoʻlda yozish («Boshqa»): <b>${field.allowCustom ? '✅ Yoniq (roʻyxatdan tashqari yozish mumkin)' : '❌ Oʻchiq (faqat roʻyxatdan tanlanadi)'}</b>\n`;
+    }
+    text += `\n`;
 
     if (field.type === 'select' && field.options) {
       text += `<b>Mavjud variantlar (${field.options.length} ta):</b>\n`;
@@ -880,6 +884,10 @@ export function initBot(token: string, channelPublisher: ChannelPublisher, webAp
       .text(field.required ? '🟢 Ixtiyoriy qilish' : '🔴 Majburiy qilish', `admin_toggle_freq:${catId}:${fieldId}`).row();
 
     if (field.type === 'select') {
+      kb.text(
+        field.allowCustom ? '✍️ Qoʻlda yozish (Boshqa): ✅ Yoniq' : '✍️ Qoʻlda yozish (Boshqa): ❌ Oʻchiq',
+        `admin_toggle_fcustom:${catId}:${fieldId}`
+      ).row();
       kb.text('➕ Yangi variant qoʻshish', `admin_add_fopt:${catId}:${fieldId}`)
         .text('🗑 Variantni oʻchirish', `admin_del_fopt_menu:${catId}:${fieldId}`).row();
     }
@@ -1047,6 +1055,27 @@ export function initBot(token: string, channelPublisher: ChannelPublisher, webAp
     if (cat && field) {
       db.updateField(catId, fieldId, { required: !field.required });
       await ctx.reply(`✅ Xususiyat holati oʻzgartirildi: <b>${!field.required ? 'Majburiy 🔴' : 'Ixtiyoriy 🟢'}</b>`, { parse_mode: 'HTML' });
+      await sendFieldDetailMenu(ctx, catId, fieldId);
+    }
+  });
+
+  // 10b. Toggle Field Allow Custom ("Boshqa" manual input for select fields)
+  bot.callbackQuery(/^admin_toggle_fcustom:([^:]+):([^:]+)$/, async (ctx) => {
+    await ctx.answerCallbackQuery();
+    const catId = ctx.match[1];
+    const fieldId = ctx.match[2];
+    const cat = db.getCategoryById(catId);
+    const field = cat?.fields?.find(f => f.id === fieldId);
+
+    if (cat && field && field.type === 'select') {
+      const nextAllowCustom = !field.allowCustom;
+      db.updateField(catId, fieldId, { allowCustom: nextAllowCustom });
+      await ctx.reply(
+        nextAllowCustom
+          ? `✅ <b>Qoʻlda yozish («Boshqa») yoqildi!</b>\nEndi foydalanuvchilar «✍️ Boshqa» tugmasi orqali roʻyxatdan tashqari oʻzi qiymat kirita oladi.`
+          : `❌ <b>Qoʻlda yozish («Boshqa») oʻchirildi.</b>\nEndi foydalanuvchilar faqat roʻyxatdagi variantlardan birini tanlay oladi.`,
+        { parse_mode: 'HTML' }
+      );
       await sendFieldDetailMenu(ctx, catId, fieldId);
     }
   });
@@ -2359,12 +2388,21 @@ export function initBot(token: string, channelPublisher: ChannelPublisher, webAp
 
     if (field.type === 'select' && field.options) {
       const keyboard = new InlineKeyboard();
+      let renderedCount = 0;
       field.options.forEach((opt: string, i: number) => {
+        if (field.allowCustom && opt.trim().toLowerCase() === 'boshqa') {
+          return;
+        }
         keyboard.text(opt, `field_${fieldIndex}_${i}`);
-        if (i % 2 === 1) keyboard.row();
+        renderedCount++;
+        if (renderedCount % 2 === 0) keyboard.row();
       });
+      if (renderedCount % 2 !== 0) keyboard.row();
+      if (field.allowCustom) {
+        keyboard.text('✍️ Boshqa', `field_${fieldIndex}_custom`).row();
+      }
       if (!field.required) {
-        keyboard.row().text("Keyingisi (Oʻtkazib yuborish) ⏭", `field_${fieldIndex}_skip`);
+        keyboard.text("Keyingisi (Oʻtkazib yuborish) ⏭", `field_${fieldIndex}_skip`);
       }
       await ctx.reply(prompt, { parse_mode: 'HTML', reply_markup: keyboard });
     } else {
@@ -2393,6 +2431,24 @@ export function initBot(token: string, channelPublisher: ChannelPublisher, webAp
     if (optionIndexStr === 'skip') {
       ctx.session.currentFieldIndex = fieldIndex + 1;
       await askCategoryField(ctx, category, ctx.session.currentFieldIndex);
+      return;
+    }
+
+    if (optionIndexStr === 'custom') {
+      if (!field || !field.allowCustom) {
+        await ctx.reply(`👆 Iltimos, «${escapeHtml(field?.label || 'Xususiyat')}» uchun yuqoridagi variantlardan birini tanlang.`, { parse_mode: 'HTML' });
+        return;
+      }
+      ctx.session.step = 'category_fields';
+      ctx.session.currentFieldIndex = fieldIndex;
+      const kb = !field.required
+        ? new InlineKeyboard().text("Keyingisi (Oʻtkazib yuborish) ⏭", `field_${fieldIndex}_skip`)
+        : undefined;
+      await ctx.reply(
+        `✍️ <b>«${escapeHtml(field.label)}» ni qoʻlda kiriting:</b>\n\n` +
+        `<i>Oʻzingiz kiritmoqchi boʻlgan qiymatni xabar sifatida yozib yuboring:</i>`,
+        { parse_mode: 'HTML', ...(kb ? { reply_markup: kb } : {}) }
+      );
       return;
     }
 
@@ -2912,12 +2968,17 @@ export function initBot(token: string, channelPublisher: ChannelPublisher, webAp
         label,
         type: 'select',
         options,
+        allowCustom: false,
         required: false
       });
       ctx.session.tempFieldLabel = undefined;
 
-      await ctx.reply(`🎉 <b>«${escapeHtml(label)}» xususiyati ${options.length} ta variant bilan qoʻshildi!</b>`, { parse_mode: 'HTML' });
-      await sendCategoryFieldsMenu(ctx, catId);
+      await ctx.reply(
+        `🎉 <b>«${escapeHtml(label)}» xususiyati ${options.length} ta variant bilan qoʻshildi!</b>\n\n` +
+        `<i>Pastdagi «✍️ Qoʻlda yozish (Boshqa)» tugmasi orqali foydalanuvchilar roʻyxatdan tashqari oʻzi qoʻlda yoza olishini yoqishingiz mumkin:</i>`,
+        { parse_mode: 'HTML' }
+      );
+      await sendFieldDetailMenu(ctx, catId, fieldId);
       return;
     }
 
@@ -3007,6 +3068,13 @@ export function initBot(token: string, channelPublisher: ChannelPublisher, webAp
       const field = category.fields[fieldIndex];
 
       if (field) {
+        if (field.type === 'select' && !field.allowCustom) {
+          await ctx.reply(
+            `👆 Iltimos, «${escapeHtml(field.label)}» uchun yuqoridagi tugmalardan birini tanlang.`,
+            { parse_mode: 'HTML' }
+          );
+          return;
+        }
         ctx.session.attributes[field.id] = text;
         ctx.session.currentFieldIndex = fieldIndex + 1;
         await askCategoryField(ctx, category, ctx.session.currentFieldIndex);
