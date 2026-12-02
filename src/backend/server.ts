@@ -10,10 +10,20 @@ import { ChannelPublisher } from './channelPublisher';
 import { initBot } from './bot';
 import { optimizeAndSaveImage } from './imageOptimizer';
 import { InputFile } from 'grammy';
+import {
+  buildRobotsTxt,
+  buildSitemapXml,
+  getRequestBaseUrl,
+  renderAdSeoHtml,
+  renderCategorySeoHtml,
+  renderHomeSeoHtml,
+  renderNotFoundSeoHtml
+} from './seo';
 
 dotenv.config();
 
 const app = express();
+app.set('trust proxy', 1);
 const PORT = process.env.PORT || 5000;
 const UPLOAD_DIR = path.join(DATA_DIR, 'uploads');
 
@@ -160,7 +170,7 @@ app.post('/api/ads', async (req, res) => {
     });
 
     // Broadcast to Telegram Channel asynchronously
-    channelPublisher.publishToChannel(createdAd, `${WEBAPP_URL}/#ad-${createdAd.id}`)
+    channelPublisher.publishToChannel(createdAd, `${WEBAPP_URL}/ad/${createdAd.id}`)
       .then(postId => {
         if (postId) {
           db.updateChannelPostId(createdAd.id, postId);
@@ -186,7 +196,7 @@ app.put('/api/ads/:id', async (req, res) => {
 
     // Update in Telegram channel if it was posted there
     if (updated.channelPostId) {
-      channelPublisher.updateChannelPost(updated, `${WEBAPP_URL}/#ad-${updated.id}`)
+      channelPublisher.updateChannelPost(updated, `${WEBAPP_URL}/ad/${updated.id}`)
         .catch(e => console.warn("[Server] updateChannelPost failed:", e.message));
     }
 
@@ -338,12 +348,64 @@ app.get('/api/stats', (_req, res) => {
   res.json({ success: true, data: stats });
 });
 
-// Serve Frontend in Production or if built
+// 7. Search Engine Optimization (robots.txt & dynamic sitemap.xml)
+app.get('/robots.txt', (req, res) => {
+  const baseUrl = getRequestBaseUrl(req, WEBAPP_URL);
+  res.type('text/plain; charset=utf-8').send(buildRobotsTxt(baseUrl));
+});
+
+app.get('/sitemap.xml', (req, res) => {
+  const baseUrl = getRequestBaseUrl(req, WEBAPP_URL);
+  const categories = db.getCategories();
+  const ads = db.getAllAds({});
+  res.type('application/xml; charset=utf-8').send(buildSitemapXml(baseUrl, categories, ads));
+});
+
+// Serve Frontend in Production or if built (with dynamic SEO meta + JSON-LD + semantic HTML)
 const DIST_PATH = path.join(process.cwd(), 'dist');
 if (fs.existsSync(DIST_PATH)) {
-  app.use(express.static(DIST_PATH));
-  app.use((_req, res) => {
-    res.sendFile(path.join(DIST_PATH, 'index.html'));
+  const indexHtmlPath = path.join(DIST_PATH, 'index.html');
+  const getBaseHtml = () => {
+    try {
+      return fs.readFileSync(indexHtmlPath, 'utf-8');
+    } catch {
+      return '<!DOCTYPE html><html lang="uz"><head></head><body><div id="root"></div></body></html>';
+    }
+  };
+
+  app.use(express.static(DIST_PATH, { index: false }));
+
+  app.get('/ad/:id', (req, res) => {
+    const baseUrl = getRequestBaseUrl(req, WEBAPP_URL);
+    const categories = db.getCategories();
+    const ad = db.getAdById(req.params.id);
+    if (!ad) {
+      return res.status(404).type('text/html; charset=utf-8').send(renderNotFoundSeoHtml(getBaseHtml(), baseUrl));
+    }
+    const related = db.getAllAds({ categoryId: ad.categoryId }).filter(a => a.id !== ad.id).slice(0, 6);
+    res.type('text/html; charset=utf-8').send(renderAdSeoHtml(getBaseHtml(), baseUrl, ad, categories, related));
+  });
+
+  app.get('/category/:categoryId', (req, res) => {
+    const baseUrl = getRequestBaseUrl(req, WEBAPP_URL);
+    const categories = db.getCategories();
+    const category = db.getCategoryById(req.params.categoryId);
+    if (!category) {
+      const ads = db.getAllAds({});
+      return res.status(404).type('text/html; charset=utf-8').send(renderHomeSeoHtml(getBaseHtml(), baseUrl, categories, ads));
+    }
+    const categoryAds = db.getAllAds({ categoryId: category.id });
+    res.type('text/html; charset=utf-8').send(renderCategorySeoHtml(getBaseHtml(), baseUrl, category, categories, categoryAds));
+  });
+
+  app.use((req, res) => {
+    if (req.path.startsWith('/api/')) {
+      return res.status(404).json({ success: false, error: 'Endpoint topilmadi' });
+    }
+    const baseUrl = getRequestBaseUrl(req, WEBAPP_URL);
+    const categories = db.getCategories();
+    const ads = db.getAllAds({});
+    res.type('text/html; charset=utf-8').send(renderHomeSeoHtml(getBaseHtml(), baseUrl, categories, ads));
   });
 }
 

@@ -833,10 +833,10 @@ class Database {
     let ad = this.ads.find(a => a.id === raw || a.id.toLowerCase() === raw.toLowerCase());
     if (ad) return ad;
 
-    // 2. Hash in web URL: #ad-<id> or /#ad-<id>
-    const hashMatch = raw.match(/#ad-([a-zA-Z0-9_-]+)/);
-    if (hashMatch) {
-      ad = this.ads.find(a => a.id === hashMatch[1]);
+    // 2. Web URL path (/ad/<id>) or hash (#ad-<id>)
+    const urlMatch = raw.match(/(?:#ad-|\/ad\/)([a-zA-Z0-9_-]+)/);
+    if (urlMatch) {
+      ad = this.ads.find(a => a.id === urlMatch[1]);
       if (ad) return ad;
     }
 

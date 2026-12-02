@@ -63,6 +63,25 @@ export class ChannelPublisher {
     return lines.join('\n');
   }
 
+  private buildPostKeyboard(ad: Ad, miniAppUrl?: string): InlineKeyboard {
+    const botUsername = 'sotvatopbot';
+    const tgUrl = buildTelegramUrl(ad.telegram);
+    const keyboard = new InlineKeyboard();
+    if (tgUrl) {
+      keyboard.url(`💬 Telegram Lichka`, tgUrl);
+    }
+    keyboard.url(`📞 Telefon kontakt`, `https://t.me/${botUsername}?start=tel_${ad.id}`);
+
+    if (miniAppUrl && miniAppUrl.startsWith('https://')) {
+      const cleanUrl = miniAppUrl.replace(/\/+$/, '');
+      const targetUrl = (cleanUrl.includes('/ad/') || cleanUrl.includes('#ad-'))
+        ? cleanUrl
+        : `${cleanUrl}/ad/${ad.id}`;
+      keyboard.row().url(`🛍 Mini Appda koʻrish`, targetUrl);
+    }
+    return keyboard;
+  }
+
   /**
    * Publish an announcement to the designated Telegram Channel.
    * Sends ONE single primary photo with caption & inline contact buttons directly attached.
@@ -75,19 +94,7 @@ export class ChannelPublisher {
     }
 
     const caption = this.formatAdCaption(ad, miniAppUrl);
-    const botUsername = 'sotvatopbot';
-    const tgUrl = buildTelegramUrl(ad.telegram);
-
-    // Telegram inline buttons
-    const keyboard = new InlineKeyboard();
-    if (tgUrl) {
-      keyboard.url(`💬 Telegram Lichka`, tgUrl);
-    }
-    keyboard.url(`📞 Telefon kontakt`, `https://t.me/${botUsername}?start=tel_${ad.id}`);
-
-    if (miniAppUrl && miniAppUrl.startsWith('https://')) {
-      keyboard.row().url(`🛍 Mini Appda koʻrish`, miniAppUrl);
-    }
+    const keyboard = this.buildPostKeyboard(ad, miniAppUrl);
 
     // Determine photo sources
     const tgPhotoIds = ad.telegramPhotoIds || [];
@@ -158,18 +165,7 @@ export class ChannelPublisher {
 
     try {
       const caption = this.formatAdCaption(ad, miniAppUrl);
-      const botUsername = 'sotvatopbot';
-      const tgUrl = buildTelegramUrl(ad.telegram);
-
-      const keyboard = new InlineKeyboard();
-      if (tgUrl) {
-        keyboard.url(`💬 Telegram Lichka`, tgUrl);
-      }
-      keyboard.url(`📞 Telefon kontakt`, `https://t.me/${botUsername}?start=tel_${ad.id}`);
-
-      if (miniAppUrl && miniAppUrl.startsWith('https://')) {
-        keyboard.row().url(`🛍 Mini Appda koʻrish`, miniAppUrl);
-      }
+      const keyboard = this.buildPostKeyboard(ad, miniAppUrl);
 
       await this.bot.api.editMessageCaption(targetChannel, ad.channelPostId, {
         caption,

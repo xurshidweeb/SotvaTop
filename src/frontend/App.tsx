@@ -40,8 +40,20 @@ export const App: React.FC = () => {
 
   const [ads, setAds] = useState<Ad[]>([]);
   const [loading, setLoading] = useState(true);
-  const [selectedCategory, setSelectedCategory] = useState('all');
-  const [searchQuery, setSearchQuery] = useState('');
+  const [selectedCategory, setSelectedCategory] = useState<string>(() => {
+    if (typeof window !== 'undefined') {
+      const catMatch = window.location.pathname.match(/^\/category\/([^/]+)/);
+      if (catMatch) return decodeURIComponent(catMatch[1]);
+    }
+    return 'all';
+  });
+  const [searchQuery, setSearchQuery] = useState<string>(() => {
+    if (typeof window !== 'undefined') {
+      const q = new URLSearchParams(window.location.search).get('q');
+      if (q) return q;
+    }
+    return '';
+  });
   const [selectedRegion, setSelectedRegion] = useState('all');
   const [sortBy, setSortBy] = useState('newest');
   
@@ -55,6 +67,17 @@ export const App: React.FC = () => {
     categoriesCount: 0,
     totalViews: 0
   });
+
+  const navigatePath = (nextPath: string) => {
+    if (typeof window === 'undefined') return;
+    try {
+      if (window.location.pathname + window.location.hash !== nextPath) {
+        window.history.pushState(null, '', nextPath);
+      }
+    } catch {
+      // Fallback for restricted environments
+    }
+  };
 
   const fetchCategories = async () => {
     try {
@@ -107,38 +130,69 @@ export const App: React.FC = () => {
     fetchCategories();
   }, [selectedCategory, searchQuery, selectedRegion, sortBy]);
 
-  // URL Hash router support (#ad-adId)
+  // Dynamic page <title> sync for browser tabs and SEO signals
   useEffect(() => {
-    const handleHashChange = () => {
-      const hash = window.location.hash;
-      if (hash && hash.startsWith('#ad-')) {
-        const adId = hash.replace('#ad-', '');
-        // Find in loaded ads or fetch
+    if (activeAd) {
+      const curr = activeAd.currency === 'USD' ? '$' : 'soʻm';
+      document.title = `${activeAd.title} — ${Number(activeAd.price).toLocaleString('uz-UZ')} ${curr} (${activeAd.region}) | Sot va Top`;
+      return;
+    }
+    if (selectedCategory !== 'all') {
+      const cat = categories.find(c => c.id === selectedCategory);
+      if (cat) {
+        document.title = `${cat.name} — Sot va Top`;
+        return;
+      }
+    }
+    document.title = "Sot va Top — Oʻzbekistondagi eʼlonlar va onlayn savdo platformasi";
+  }, [activeAd, selectedCategory, categories]);
+
+  // Unified URL router: supports clean /ad/:id, /category/:id AND legacy #ad-:id
+  useEffect(() => {
+    const syncRoute = () => {
+      const pathMatch = window.location.pathname.match(/^\/ad\/([^/]+)/);
+      const hashMatch = window.location.hash.match(/^#ad-(.+)$/);
+      const adId = pathMatch ? decodeURIComponent(pathMatch[1]) : (hashMatch ? decodeURIComponent(hashMatch[1]) : null);
+
+      if (adId) {
+        if (activeAd?.id === adId) return;
         const found = ads.find(a => a.id === adId);
         if (found) {
           setActiveAd(found);
-        } else if (adId) {
-          fetch(`/api/ads/${adId}`)
+        } else {
+          fetch(`/api/ads/${encodeURIComponent(adId)}`)
             .then(res => res.json())
             .then(d => {
               if (d.success && d.data) setActiveAd(d.data);
             })
             .catch(() => {});
         }
-      } else {
-        setActiveAd(null);
+        return;
+      }
+
+      setActiveAd(null);
+      const catMatch = window.location.pathname.match(/^\/category\/([^/]+)/);
+      if (catMatch) {
+        const nextCat = decodeURIComponent(catMatch[1]);
+        setSelectedCategory(prev => (prev === nextCat ? prev : nextCat));
+      } else if (window.location.pathname === '/') {
+        setSelectedCategory(prev => (prev === 'all' ? prev : 'all'));
       }
     };
 
-    handleHashChange();
-    window.addEventListener('hashchange', handleHashChange);
-    return () => window.removeEventListener('hashchange', handleHashChange);
+    syncRoute();
+    window.addEventListener('popstate', syncRoute);
+    window.addEventListener('hashchange', syncRoute);
+    return () => {
+      window.removeEventListener('popstate', syncRoute);
+      window.removeEventListener('hashchange', syncRoute);
+    };
   }, [ads]);
 
   const handleOpenAdDetail = (ad: Ad) => {
     hapticFeedback('light');
     setActiveAd(ad);
-    window.location.hash = `ad-${ad.id}`;
+    navigatePath(`/ad/${encodeURIComponent(ad.id)}`);
 
     // Register view on server
     fetch(`/api/ads/${ad.id}`)
@@ -155,7 +209,7 @@ export const App: React.FC = () => {
   const handleBackToCatalog = () => {
     hapticFeedback('light');
     setActiveAd(null);
-    window.location.hash = '';
+    navigatePath(selectedCategory && selectedCategory !== 'all' ? `/category/${encodeURIComponent(selectedCategory)}` : '/');
   };
 
   return (
@@ -197,6 +251,7 @@ export const App: React.FC = () => {
               onSelectCategory={(id) => {
                 hapticFeedback('light');
                 setSelectedCategory(id);
+                navigatePath(id === 'all' ? '/' : `/category/${encodeURIComponent(id)}`);
               }}
               categories={categories}
             />
