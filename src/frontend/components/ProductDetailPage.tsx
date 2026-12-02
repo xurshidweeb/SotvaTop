@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import {
   ArrowLeft,
   ChevronLeft,
@@ -16,6 +16,8 @@ import {
 } from 'lucide-react';
 import { Ad } from '../../shared/types';
 import { AdCard } from './AdCard';
+import { ProductSlider } from './ProductSlider';
+import { getProductPageRecommendations } from '../utils/recommendations';
 
 interface ProductDetailPageProps {
   ad: Ad;
@@ -85,16 +87,11 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
     setActivePhotoIdx(prev => (prev === images.length - 1 ? 0 : prev + 1));
   };
 
-  // Recommendations: Other ads in same category, or fresh ads (excluding current ad)
-  const recommendations = allAds
-    .filter(a => a.id !== ad.id)
-    .sort((a, b) => {
-      // Prefer same category
-      if (a.categoryId === ad.categoryId && b.categoryId !== ad.categoryId) return -1;
-      if (b.categoryId === ad.categoryId && a.categoryId !== ad.categoryId) return 1;
-      return 0;
-    })
-    .slice(0, 8);
+  // Smart Recommendations: top related horizontal carousel + bottom masonry grid
+  const { carouselAds, gridAds } = useMemo(
+    () => getProductPageRecommendations(ad, allAds, 10, 16),
+    [ad, allAds]
+  );
 
   return (
     <div className="space-y-8 animate-fadeIn">
@@ -324,9 +321,21 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
 
       </div>
 
-      {/* RECOMMENDATIONS SECTION (O'xshash e'lonlar / Tavsiyalar) */}
-      {recommendations.length > 0 && (
-        <div className="space-y-6 pt-6">
+      {/* RECOMMENDATIONS SECTION: Matching horizontal carousel ("huddi shu ko'rinishda") + Bottom masonry grid */}
+      {carouselAds.length >= 2 && (
+        <div className="pt-2">
+          <ProductSlider
+            title="Sizga yoqishi mumkin"
+            subtitle={`«${ad.categoryName}» boʻlimidagi oʻxshash va yangi eʼlonlar`}
+            ads={carouselAds}
+            onSelectAd={onSelectAd}
+            gradient="svt"
+          />
+        </div>
+      )}
+
+      {gridAds.length > 0 && (
+        <div className="space-y-6 pt-2">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2 min-w-0">
               <div className="w-7 h-7 rounded-lg bg-amber-100 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
@@ -337,13 +346,13 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
               </h2>
             </div>
             <span className="text-[11px] sm:text-xs font-medium text-slate-500 dark:text-slate-400 shrink-0 bg-slate-100 dark:bg-[#162424] px-2.5 py-0.5 rounded-full border border-slate-200/60 dark:border-[#203333]">
-              {recommendations.length} ta tavsiya
+              {gridAds.length} ta tavsiya
             </span>
           </div>
 
           {/* 2-Column Mobile & Multi-Column Desktop Masonry for Recommendations */}
           <div className="columns-2 sm:columns-3 lg:columns-4 gap-2.5 sm:gap-4 [column-fill:_balance]">
-            {recommendations.map(recAd => (
+            {gridAds.map(recAd => (
               <div key={recAd.id} className="break-inside-avoid mb-2.5 sm:mb-4 inline-block w-full">
                 <AdCard
                   ad={recAd}

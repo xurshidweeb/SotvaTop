@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { Navbar } from './components/Navbar';
 import { Banner } from './components/Banner';
 import { CategoryNav } from './components/CategoryNav';
@@ -9,6 +9,13 @@ import { ProductDetailPage } from './components/ProductDetailPage';
 import { useTelegram } from './hooks/useTelegram';
 import { Ad, Category } from '../shared/types';
 import { Loader2, PlusCircle, Send, ShoppingBag } from 'lucide-react';
+import {
+  getHomeCarouselAds,
+  getSmartHomeFeedAds,
+  recordAdInteraction,
+  recordCategoryInterest,
+  rememberShownSliderIds
+} from './utils/recommendations';
 
 export const App: React.FC = () => {
   const { isTelegram, user, hapticFeedback } = useTelegram();
@@ -39,6 +46,7 @@ export const App: React.FC = () => {
   };
 
   const [ads, setAds] = useState<Ad[]>([]);
+  const [allCatalogAds, setAllCatalogAds] = useState<Ad[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedCategory, setSelectedCategory] = useState<string>(() => {
     if (typeof window !== 'undefined') {
@@ -94,6 +102,7 @@ export const App: React.FC = () => {
   const fetchAds = async () => {
     try {
       setLoading(true);
+      const isDefaultFeed = selectedCategory === 'all' && !searchQuery.trim() && selectedRegion === 'all';
       const params = new URLSearchParams();
       if (selectedCategory && selectedCategory !== 'all') params.append('category', selectedCategory);
       if (searchQuery.trim()) params.append('search', searchQuery.trim());
@@ -104,6 +113,9 @@ export const App: React.FC = () => {
       const data = await res.json();
       if (data.success && data.data) {
         setAds(data.data);
+        if (isDefaultFeed) {
+          setAllCatalogAds(data.data);
+        }
       }
     } catch (err) {
       console.error("E'lonlarni yuklashda xatolik:", err);
@@ -111,6 +123,15 @@ export const App: React.FC = () => {
       setLoading(false);
     }
   };
+
+  useEffect(() => {
+    fetch('/api/ads')
+      .then(res => res.json())
+      .then(d => {
+        if (d.success && d.data) setAllCatalogAds(d.data);
+      })
+      .catch(() => {});
+  }, []);
 
   const fetchStats = async () => {
     try {
@@ -129,6 +150,18 @@ export const App: React.FC = () => {
     fetchStats();
     fetchCategories();
   }, [selectedCategory, searchQuery, selectedRegion, sortBy]);
+
+  const homeCarouselAds = useMemo(() => getHomeCarouselAds(ads, 10), [ads]);
+  const feedAds = useMemo(
+    () => getSmartHomeFeedAds(ads, sortBy, searchQuery.trim().length > 0),
+    [ads, sortBy, searchQuery]
+  );
+
+  useEffect(() => {
+    if (homeCarouselAds.length > 0) {
+      rememberShownSliderIds(homeCarouselAds.map(a => a.id));
+    }
+  }, [homeCarouselAds]);
 
   // Dynamic page <title> sync for browser tabs and SEO signals
   useEffect(() => {
@@ -156,14 +189,18 @@ export const App: React.FC = () => {
 
       if (adId) {
         if (activeAd?.id === adId) return;
-        const found = ads.find(a => a.id === adId);
+        const found = allCatalogAds.find(a => a.id === adId) || ads.find(a => a.id === adId);
         if (found) {
           setActiveAd(found);
+          recordAdInteraction(found);
         } else {
           fetch(`/api/ads/${encodeURIComponent(adId)}`)
             .then(res => res.json())
             .then(d => {
-              if (d.success && d.data) setActiveAd(d.data);
+              if (d.success && d.data) {
+                setActiveAd(d.data);
+                recordAdInteraction(d.data);
+              }
             })
             .catch(() => {});
         }
@@ -187,10 +224,11 @@ export const App: React.FC = () => {
       window.removeEventListener('popstate', syncRoute);
       window.removeEventListener('hashchange', syncRoute);
     };
-  }, [ads]);
+  }, [ads, allCatalogAds]);
 
   const handleOpenAdDetail = (ad: Ad) => {
     hapticFeedback('light');
+    recordAdInteraction(ad);
     setActiveAd(ad);
     navigatePath(`/ad/${encodeURIComponent(ad.id)}`);
 
@@ -201,6 +239,7 @@ export const App: React.FC = () => {
         if (d.success && d.data) {
           // Update view count in state
           setAds(prev => prev.map(item => item.id === ad.id ? { ...item, views: d.data.views } : item));
+          setAllCatalogAds(prev => prev.map(item => item.id === ad.id ? { ...item, views: d.data.views } : item));
         }
       })
       .catch(() => {});
@@ -232,7 +271,7 @@ export const App: React.FC = () => {
           /* Dedicated Product Detail Page */
           <ProductDetailPage
             ad={activeAd}
-            allAds={ads}
+            allAds={allCatalogAds.length > 0 ? allCatalogAds : ads}
             onBack={handleBackToCatalog}
             onSelectAd={handleOpenAdDetail}
           />
@@ -250,6 +289,7 @@ export const App: React.FC = () => {
               selectedCategory={selectedCategory}
               onSelectCategory={(id) => {
                 hapticFeedback('light');
+                recordCategoryInterest(id);
                 setSelectedCategory(id);
                 navigatePath(id === 'all' ? '/' : `/category/${encodeURIComponent(id)}`);
               }}
@@ -268,11 +308,11 @@ export const App: React.FC = () => {
             />
 
             {/* Uzum-style Horizontal Featured Slider ("Sizga yoqishi mumkin") */}
-            {!loading && ads.length > 3 && (
+            {!loading && homeCarouselAds.length > 3 && (
               <ProductSlider
                 title="Sizga yoqishi mumkin"
                 subtitle="«Sot va Top» ga joylangan eng yangi eʼlonlar"
-                ads={ads.slice(0, 8)}
+                ads={homeCarouselAds}
                 onSelectAd={handleOpenAdDetail}
                 gradient="svt"
               />
@@ -319,7 +359,7 @@ export const App: React.FC = () => {
               </div>
             ) : (
               <div className="columns-2 sm:columns-3 md:columns-4 lg:columns-4 xl:columns-5 gap-2.5 sm:gap-4 [column-fill:_balance]">
-                {ads.map((ad) => (
+                {feedAds.map((ad) => (
                   <div key={ad.id} className="break-inside-avoid mb-2.5 sm:mb-4 inline-block w-full">
                     <AdCard
                       ad={ad}

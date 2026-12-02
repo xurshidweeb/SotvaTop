@@ -128,7 +128,7 @@ export function initBot(token: string, channelPublisher: ChannelPublisher, webAp
       ? url
       : (webAppUrl && webAppUrl.startsWith('https://'))
         ? webAppUrl
-        : 'https://sotvatop-production.up.railway.app';
+        : 'https://www.sotvatop.uz';
     return candidate.replace(/\/$/, '');
   }
 

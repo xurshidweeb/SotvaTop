@@ -123,7 +123,7 @@ export class ChannelPublisher {
     if (targetImageUrl.startsWith('/')) {
       const origin = (miniAppUrl && miniAppUrl.startsWith('https://'))
         ? new URL(miniAppUrl).origin
-        : 'https://sotvatop-production.up.railway.app';
+        : 'https://www.sotvatop.uz';
       targetImageUrl = `${origin}${targetImageUrl}`;
     }
     try {

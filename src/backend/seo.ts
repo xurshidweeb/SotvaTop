@@ -30,14 +30,19 @@ function truncateText(text: string, maxLen = 155): string {
 }
 
 export function getRequestBaseUrl(req: Request, fallbackUrl: string): string {
+  const cleanFallback = fallbackUrl.replace(/\/+$/, '');
   const forwardedProto = req.get('x-forwarded-proto')?.split(',')[0]?.trim();
   const host = req.get('x-forwarded-host')?.split(',')[0]?.trim() || req.get('host');
   if (host) {
+    // Always keep canonical SEO / sitemap pointing to primary custom domain if accessed via railway subdomain
+    if (host.endsWith('.up.railway.app') && cleanFallback && !cleanFallback.includes('.up.railway.app')) {
+      return cleanFallback;
+    }
     const isLocal = host.startsWith('localhost') || host.startsWith('127.0.0.1');
     const proto = forwardedProto || (isLocal ? req.protocol : 'https');
     return `${proto}://${host}`.replace(/\/+$/, '');
   }
-  return fallbackUrl.replace(/\/+$/, '');
+  return cleanFallback;
 }
 
 export function resolveAbsoluteImageUrl(img: string | undefined, baseUrl: string): string {
