@@ -163,17 +163,16 @@ export function initBot(token: string, channelPublisher: ChannelPublisher, webAp
     ctx.session.telegramPhotoIds = [];
   }
 
-  // Helper: Build main interactive reply keyboard (Sotish + Bozor [MiniApp] / Qidirish + Eʼlonlarim)
-  function getMainKeyboard(url?: string): Keyboard {
-    const currentWebAppUrl = getPublicBaseUrl(url);
-    const kb = new Keyboard()
-      .text('🛍 Sotish')
-      .webApp('🛍 Bozor', currentWebAppUrl)
+  // Helper: Build main inline menu keyboard (always shown above/inside chat messages, no bottom reply keyboard)
+  function getMainInlineKeyboard(url?: string): InlineKeyboard {
+    const appUrl = getPublicBaseUrl(url);
+    return new InlineKeyboard()
+      .webApp('🛍 Bozor / Mini Appni ochish', appUrl)
       .row()
-      .text('🔎 Qidirish')
-      .text('📋 Eʼlonlarim')
-      .resized();
-    return kb;
+      .text('➕ Eʼlon berish (Sotish)', 'start_sell')
+      .row()
+      .text('🔎 Qidirish va Topish', 'start_search')
+      .text('📋 Eʼlonlarim', 'my_ads_menu');
   }
 
   // Helper: Check user subscription to required channels
@@ -224,34 +223,25 @@ export function initBot(token: string, channelPublisher: ChannelPublisher, webAp
     };
   }
 
-  // Helper: Show rich welcome message
+  // Helper: Show rich welcome message (removes any old bottom reply keyboard and shows top inline menu)
   async function showWelcomeMessage(ctx: MyContext, webAppUrl?: string) {
     const userName = ctx.from?.first_name || 'Foydalanuvchi';
     const welcomeText = `Assalomu alaykum, <b>${escapeHtml(userName)}</b>! 🌟\n\n` +
       `<b>«Sot va Top»</b> rasmiy savdo botiga xush kelibsiz!\n\n` +
       `Bu yerda siz har qanday tovaringizni sotishingiz, kerakli narsani qulay filtrlar bilan topishingiz hamda doʻstlaringizni taklif qilib bepul eʼlon berishingiz mumkin.\n\n` +
-      `👇 <i>Pastdagi menyudan kerakli boʻlimni tanlang:</i>`;
-
-    const appUrl = getPublicBaseUrl(webAppUrl);
-    const inlineKb = new InlineKeyboard()
-      .webApp('🛍 Bozor / Mini Appni ochish', appUrl)
-      .row()
-      .text('➕ Eʼlon berish (Sotish)', 'start_sell')
-      .row()
-      .text('🔎 Qidirish va Topish', 'start_search')
-      .text('📋 Eʼlonlarim', 'my_ads_menu');
+      `👇 <i>Quyidagi tugmalardan kerakli boʻlimni tanlang:</i>`;
 
     await ctx.reply(welcomeText, {
       parse_mode: 'HTML',
-      reply_markup: getMainKeyboard(webAppUrl)
+      reply_markup: { remove_keyboard: true }
     });
 
-    await ctx.reply(`⚡️ <b>Tezkor amallar:</b>`, {
+    await ctx.reply(`⚡️ <b>Asosiy menyu:</b>`, {
       parse_mode: 'HTML',
-      reply_markup: inlineKb
+      reply_markup: getMainInlineKeyboard(webAppUrl)
     });
 
-    // Foydalanuvchining shaxsiy chatidagi menyu tugmasini standart holatga qaytarish (Mini app olib tashlandi)
+    // Foydalanuvchining shaxsiy chatidagi menyu tugmasini standart holatga qaytarish
     if (ctx.chat?.id) {
       ctx.api.setChatMenuButton({
         chat_id: ctx.chat.id,
@@ -1587,7 +1577,7 @@ export function initBot(token: string, channelPublisher: ChannelPublisher, webAp
         await ctx.reply(
           `🎉 <b>TABRIKLAYMIZ!</b>\n\n` +
           `«${escapeHtml(activated.title)}» eʼloningiz bepul chiqarildi va «Sot va Top» kanali hamda saytiga joylandi! 🚀`,
-          { parse_mode: 'HTML', reply_markup: getMainKeyboard(webAppUrl) }
+          { parse_mode: 'HTML', reply_markup: getMainInlineKeyboard(webAppUrl) }
         );
       }
       return;
@@ -1614,7 +1604,7 @@ export function initBot(token: string, channelPublisher: ChannelPublisher, webAp
       await ctx.reply(
         `🎉 <b>TABRIKLAYMIZ!</b>\n\n` +
         `«${escapeHtml(activated.title)}» eʼloningiz <b>${requiredRefs} ta doʻst taklifi hisobidan</b> chiqarildi va «Sot va Top» kanali hamda saytiga joylandi! 🚀`,
-        { parse_mode: 'HTML', reply_markup: getMainKeyboard(webAppUrl) }
+        { parse_mode: 'HTML', reply_markup: getMainInlineKeyboard(webAppUrl) }
       );
     } else {
       await ctx.reply("❌ Eʼlon topilmadi yoki allaqachon chiqarilgan.");
@@ -1657,7 +1647,7 @@ export function initBot(token: string, channelPublisher: ChannelPublisher, webAp
     ctx.session.step = 'idle';
     ctx.session.paymentAdId = undefined;
     await ctx.answerCallbackQuery({ text: "Bekor qilindi" });
-    await ctx.reply("Bekor qilindi. Bosh menyudasiz.", { reply_markup: getMainKeyboard(webAppUrl) });
+    await ctx.reply("Bekor qilindi. Bosh menyudasiz.", { reply_markup: getMainInlineKeyboard(webAppUrl) });
   });
 
   // Admin approves payment receipt from admin channel
@@ -1704,7 +1694,7 @@ export function initBot(token: string, channelPublisher: ChannelPublisher, webAp
         `Xaridorlar siz bilan telefon yoki Telegram orqali bogʻlanishadi.`,
         {
           parse_mode: 'HTML',
-          reply_markup: getMainKeyboard(webAppUrl)
+          reply_markup: getMainInlineKeyboard(webAppUrl)
         }
       );
     } catch (e: any) {
@@ -1754,7 +1744,7 @@ export function initBot(token: string, channelPublisher: ChannelPublisher, webAp
         `❌ <b>Kechirasiz, «${escapeHtml(adTitle)}» eʼloningiz uchun yuborilgan toʻlov cheki admin tomonidan bekor qilindi.</b>\n\n` +
         `📝 <b>Sababi:</b> <i>${escapeHtml(reasonText)}</i>\n\n` +
         `Iltimos, «📋 Eʼlonlarim» boʻlimiga kirib toʻgʻri toʻlov chekini qayta yuboring yoki @sotvatop admini bilan bogʻlaning.`,
-        { parse_mode: 'HTML', reply_markup: getMainKeyboard(webAppUrl) }
+        { parse_mode: 'HTML', reply_markup: getMainInlineKeyboard(webAppUrl) }
       );
     } catch (e: any) {
       console.warn(`User ${targetUserId} could not be notified:`, e.message);
@@ -2473,7 +2463,7 @@ export function initBot(token: string, channelPublisher: ChannelPublisher, webAp
     ctx.session.editDraft = undefined;
     ctx.session.step = 'idle';
     await ctx.reply("❌ Tahrirlash bekor qilindi. Eʼloningiz oʻzgarishsiz qoldi.", {
-      reply_markup: getMainKeyboard(webAppUrl)
+      reply_markup: getMainInlineKeyboard(webAppUrl)
     });
   });
 
@@ -2507,7 +2497,7 @@ export function initBot(token: string, channelPublisher: ChannelPublisher, webAp
       `Barcha yangilangan maʼlumotlar saytda hamda Telegram kanalida darhol aks ettirildi! 🚀`,
       {
         parse_mode: 'HTML',
-        reply_markup: getMainKeyboard(webAppUrl)
+        reply_markup: getMainInlineKeyboard(webAppUrl)
       }
     );
   });
@@ -2720,7 +2710,7 @@ export function initBot(token: string, channelPublisher: ChannelPublisher, webAp
         `Chek admin tekshiruviga yuborildi. Admin tasdiqlashi bilan eʼloningiz «Sot va Top» kanali hamda saytiga joylashtiriladi va sizga xabar keladi.`,
         {
           parse_mode: 'HTML',
-          reply_markup: getMainKeyboard(webAppUrl)
+          reply_markup: getMainInlineKeyboard(webAppUrl)
         }
       );
 
@@ -2821,11 +2811,10 @@ export function initBot(token: string, channelPublisher: ChannelPublisher, webAp
 
     if (ctx.session.telegramPhotoIds.length >= MAX_AD_PHOTOS) {
       if (shouldSendPhotoLimitWarning(ctx.from?.id, mediaGroupId, 'upload_photos')) {
-        const finishKb = new Keyboard()
-          .text(`✅ Rasmlar yetarli (${MAX_AD_PHOTOS} ta yuklandi) -> Davom etish`)
-          .resized();
+        const finishKb = new InlineKeyboard()
+          .text(`✅ Rasmlar yetarli (${MAX_AD_PHOTOS} ta yuklandi) -> Davom etish`, 'finish_photos');
         await ctx.reply(
-          `⚠️ <b>7 tadan koʻp rasm yuklab boʻlmaydi!</b>\n\nDastlabki <b>${MAX_AD_PHOTOS} ta</b> rasmingiz saqlandi. Davom etish uchun pastdagi tugmani bosing:`,
+          `⚠️ <b>7 tadan koʻp rasm yuklab boʻlmaydi!</b>\n\nDastlabki <b>${MAX_AD_PHOTOS} ta</b> rasmingiz saqlandi. Davom etish uchun quyidagi tugmani bosing:`,
           { parse_mode: 'HTML', reply_markup: finishKb }
         );
       }
@@ -2839,11 +2828,10 @@ export function initBot(token: string, channelPublisher: ChannelPublisher, webAp
 
     const currentCount = ctx.session.telegramPhotoIds.length;
 
-    const finishKb = new Keyboard()
-      .text(`✅ Rasmlar yetarli (${currentCount} ta yuklandi) -> Davom etish`)
-      .resized();
+    const finishKb = new InlineKeyboard()
+      .text(`✅ Rasmlar yetarli (${currentCount} ta yuklandi) -> Davom etish`, 'finish_photos');
 
-    await ctx.reply(`📸 <b>Rasm qabul qilindi (${currentCount}/${MAX_AD_PHOTOS} ta).</b>\nSiz yana rasm yuborishingiz yoki pastdagi tugmani bosib davom etishingiz mumkin:`, {
+    await ctx.reply(`📸 <b>Rasm qabul qilindi (${currentCount}/${MAX_AD_PHOTOS} ta).</b>\nSiz yana rasm yuborishingiz yoki quyidagi tugmani bosib davom etishingiz mumkin:`, {
       parse_mode: 'HTML',
       reply_markup: finishKb
     });
@@ -2891,6 +2879,7 @@ export function initBot(token: string, channelPublisher: ChannelPublisher, webAp
     ctx.session.step = 'enter_phone';
     const contactKb = new Keyboard()
       .requestContact('📱 Telefon raqamimni yuborish')
+      .oneTime()
       .resized();
 
     await ctx.reply(`📞 <b>Bogʻlanish uchun telefon raqamingizni kiriting:</b>\nQuyidagi tugmani bosing yoki raqamingizni <code>+998901234567</code> formatida yozing:`, {
@@ -2905,6 +2894,9 @@ export function initBot(token: string, channelPublisher: ChannelPublisher, webAp
       const phone = ctx.message?.contact?.phone_number;
       if (phone) {
         ctx.session.phone = phone.startsWith('+') ? phone : `+${phone}`;
+        await ctx.reply(`✅ Telefon raqamingiz qabul qilindi.`, {
+          reply_markup: { remove_keyboard: true }
+        });
         await proceedToTelegramUsername(ctx);
       }
     }
@@ -3139,7 +3131,7 @@ export function initBot(token: string, channelPublisher: ChannelPublisher, webAp
           `❌ <b>Kechirasiz, «${escapeHtml(adTitle)}» eʼloningiz uchun yuborilgan toʻlov cheki admin tomonidan bekor qilindi.</b>\n\n` +
           `📝 <b>Admin izohi:</b> <i>${escapeHtml(reasonText)}</i>\n\n` +
           `Iltimos, «📋 Eʼlonlarim» boʻlimiga kirib toʻgʻri toʻlov chekini qayta yuboring yoki @sotvatop admini bilan bogʻlaning.`,
-          { parse_mode: 'HTML', reply_markup: getMainKeyboard(webAppUrl) }
+          { parse_mode: 'HTML', reply_markup: getMainInlineKeyboard(webAppUrl) }
         );
       } catch (e: any) {
         console.warn(`User ${pendingRej.targetUserId} could not be notified:`, e.message);
@@ -3405,9 +3397,12 @@ export function initBot(token: string, channelPublisher: ChannelPublisher, webAp
 
     if (step === 'upload_photos') {
       if (!(await enforceMinPhotosBeforeProceeding(ctx))) return;
+      const count = ctx.session.telegramPhotoIds?.length || 0;
+      const finishKb = new InlineKeyboard()
+        .text(`✅ Rasmlar yetarli (${count} ta yuklandi) -> Davom etish`, 'finish_photos');
       await ctx.reply(
-        `📸 Yana rasm yuborishingiz yoki pastdagi <b>«✅ Rasmlar yetarli»</b> tugmasini bosib davom etishingiz mumkin.`,
-        { parse_mode: 'HTML' }
+        `📸 Yana rasm yuborishingiz yoki quyidagi tugmani bosib davom etishingiz mumkin:`,
+        { parse_mode: 'HTML', reply_markup: finishKb }
       );
       return;
     }
@@ -3418,6 +3413,9 @@ export function initBot(token: string, channelPublisher: ChannelPublisher, webAp
         return;
       }
       ctx.session.phone = text;
+      await ctx.reply(`✅ Telefon raqamingiz qabul qilindi.`, {
+        reply_markup: { remove_keyboard: true }
+      });
       await proceedToTelegramUsername(ctx);
       return;
     }
@@ -3887,7 +3885,7 @@ export function initBot(token: string, channelPublisher: ChannelPublisher, webAp
 
       await ctx.reply(successText, {
         parse_mode: 'HTML',
-        reply_markup: getMainKeyboard(webAppUrl)
+        reply_markup: getMainInlineKeyboard(webAppUrl)
       });
 
     } catch (err: any) {
@@ -3906,7 +3904,7 @@ export function initBot(token: string, channelPublisher: ChannelPublisher, webAp
       searchQuery: {}
     };
     await ctx.reply("❌ Eʼlon bekor qilindi. Bosh menyuga qaytdingiz.", {
-      reply_markup: getMainKeyboard(webAppUrl)
+      reply_markup: getMainInlineKeyboard(webAppUrl)
     });
   });
 
