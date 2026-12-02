@@ -50,7 +50,7 @@ export const PostAdModal: React.FC<PostAdModalProps> = ({
     if (!files || files.length === 0) return;
 
     if (images.length + files.length > 7) {
-      setError("Koʻpi bilan 7 ta rasm yuklash mumkin!");
+      setError("7 tadan koʻp rasm yuklab boʻlmaydi!");
       return;
     }
 
@@ -99,13 +99,14 @@ export const PostAdModal: React.FC<PostAdModalProps> = ({
       return;
     }
 
-    if (images.length < 3) {
-      setError("⚠️ Kamida 3 ta sifatli rasm yuklash shart! Hozirda: " + images.length + " ta");
+    const isJobs = selectedCategory.id === 'jobs';
+    if (!isJobs && images.length < 1) {
+      setError("⚠️ Ushbu boʻlimda kamida 1 ta rasm yuklash majburiy!");
       return;
     }
 
     if (images.length > 7) {
-      setError("Koʻpi bilan 7 ta rasm yuklash mumkin!");
+      setError("7 tadan koʻp rasm yuklab boʻlmaydi!");
       return;
     }
 
@@ -287,14 +288,14 @@ export const PostAdModal: React.FC<PostAdModalProps> = ({
             </div>
           </div>
 
-          {/* 3. Photos (Requirement: Min 3, Max 7) */}
+          {/* 3. Photos (Min 1 required except 'jobs', Max 7) */}
           <div className="space-y-2">
             <div className="flex items-center justify-between">
               <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider">
-                3. Fotosuratlar (Kamida 3 ta, koʻpi bilan 7 ta):
+                3. Fotosuratlar ({selectedCategory.id === 'jobs' ? "Ixtiyoriy, koʻpi bilan 7 ta" : "Kamida 1 ta majburiy, koʻpi bilan 7 ta"}):
               </label>
-              <span className={`text-xs font-bold ${images.length >= 3 ? 'text-teal-700' : 'text-amber-600'}`}>
-                {images.length} / 7 ta yuklandi {images.length < 3 && `(yana ${3 - images.length} ta kerak)`}
+              <span className={`text-xs font-bold ${(selectedCategory.id === 'jobs' || images.length >= 1) ? 'text-teal-700' : 'text-amber-600'}`}>
+                {images.length} / 7 ta yuklandi {selectedCategory.id !== 'jobs' && images.length < 1 && '(kamida 1 ta majburiy)'}
               </span>
             </div>
 

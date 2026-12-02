@@ -42,6 +42,7 @@ interface SessionData {
 }
 
 const ADMIN_PAYMENT_CHANNEL_ID = process.env.TELEGRAM_PAYMENT_CHANNEL_ID || '-1004305708892';
+const MAX_AD_PHOTOS = 7;
 
 export type MyContext = Context & SessionFlavor<SessionData>;
 
@@ -51,6 +52,39 @@ export function initBot(token: string, channelPublisher: ChannelPublisher, webAp
   // Global error handler
   bot.catch((err) => {
     console.error(`[Telegram Bot Error]`, err.error || err);
+  });
+
+  // Serialize updates per user so concurrent Telegram media groups (albums) cannot race session photo counts
+  const userUpdateQueues = new Map<number, Promise<void>>();
+  const warnedPhotoLimitGroups = new Set<string>();
+  function shouldSendPhotoLimitWarning(userId: number | undefined, mediaGroupId: string | undefined, scope: string): boolean {
+    if (!mediaGroupId) return true;
+    const key = `${userId || 0}:${scope}:${mediaGroupId}`;
+    if (warnedPhotoLimitGroups.has(key)) return false;
+    if (warnedPhotoLimitGroups.size > 500) warnedPhotoLimitGroups.clear();
+    warnedPhotoLimitGroups.add(key);
+    return true;
+  }
+
+  bot.use(async (ctx, next) => {
+    const uid = ctx.from?.id;
+    if (!uid) return next();
+    const prev = userUpdateQueues.get(uid) || Promise.resolve();
+    let release!: () => void;
+    const gate = new Promise<void>(resolve => {
+      release = resolve;
+    });
+    const queued = prev.then(() => gate);
+    userUpdateQueues.set(uid, queued);
+    try {
+      await prev;
+      await next();
+    } finally {
+      release();
+      if (userUpdateQueues.get(uid) === queued) {
+        userUpdateQueues.delete(uid);
+      }
+    }
   });
 
   // Track join requests (Zayavkali kanallar uchun)
@@ -2256,6 +2290,12 @@ export function initBot(token: string, channelPublisher: ChannelPublisher, webAp
 
     await ctx.answerCallbackQuery({ text: "Oʻzgarishlar saqlanmoqda..." });
 
+    if (Array.isArray(draft.images)) {
+      draft.images = draft.images.slice(0, MAX_AD_PHOTOS);
+    }
+    if (Array.isArray(draft.telegramPhotoIds)) {
+      draft.telegramPhotoIds = draft.telegramPhotoIds.slice(0, MAX_AD_PHOTOS);
+    }
     const updated = db.updateAd(adId, draft);
     if (updated && updated.channelPostId) {
       await channelPublisher.updateChannelPost(updated, webAppUrl);
@@ -2523,6 +2563,7 @@ export function initBot(token: string, channelPublisher: ChannelPublisher, webAp
       const photos = ctx.message?.photo;
       if (!photos || photos.length === 0) return;
       const bestPhoto = photos[photos.length - 1];
+      const mediaGroupId = (ctx.message as any)?.media_group_id as string | undefined;
 
       ctx.session.editDraft = ctx.session.editDraft || {};
       ctx.session.editDraft.telegramPhotoIds = ctx.session.editDraft.telegramPhotoIds || [];
@@ -2537,11 +2578,20 @@ export function initBot(token: string, channelPublisher: ChannelPublisher, webAp
         ctx.session.editDraft.images = [];
       }
 
-      if (ctx.session.editDraft.telegramPhotoIds.length >= 7) {
-        const kb = new InlineKeyboard()
-          .text(`✅ Rasmlar yetarli (7 ta) -> Koʻrib chiqish`, 'edit_photos_done').row()
-          .text('❌ Bekor qilish', 'edit_cancel');
-        await ctx.reply("⚠️ Koʻpi bilan 7 ta rasm yuklash mumkin. Davom etish uchun pastdagi tugmani bosing:", { reply_markup: kb });
+      const existingCount = Math.max(
+        ctx.session.editDraft.telegramPhotoIds.length,
+        ctx.session.editDraft.images.length
+      );
+      if (existingCount >= MAX_AD_PHOTOS) {
+        if (shouldSendPhotoLimitWarning(ctx.from?.id, mediaGroupId, 'edit_photos')) {
+          const kb = new InlineKeyboard()
+            .text(`✅ Rasmlar yetarli (${MAX_AD_PHOTOS} ta) -> Koʻrib chiqish`, 'edit_photos_done').row()
+            .text('❌ Bekor qilish', 'edit_cancel');
+          await ctx.reply(
+            `⚠️ <b>7 tadan koʻp rasm yuklab boʻlmaydi!</b>\n\nDastlabki ${MAX_AD_PHOTOS} ta rasm saqlandi. Davom etish uchun pastdagi tugmani bosing:`,
+            { parse_mode: 'HTML', reply_markup: kb }
+          );
+        }
         return;
       }
 
@@ -2554,7 +2604,7 @@ export function initBot(token: string, channelPublisher: ChannelPublisher, webAp
         .text('❌ Bekor qilish', 'edit_cancel');
 
       await ctx.reply(
-        `📸 <b>Yangi rasm qabul qilindi va saqlandi (Jami: ${totalPhotos} ta).</b>\n\n` +
+        `📸 <b>Yangi rasm qabul qilindi va saqlandi (Jami: ${totalPhotos}/${MAX_AD_PHOTOS} ta).</b>\n\n` +
         `Yana rasm yuborishingiz yoki yakunlash uchun pastdagi tugmani bosishingiz mumkin:`,
         { parse_mode: 'HTML', reply_markup: kb }
       );
@@ -2567,17 +2617,21 @@ export function initBot(token: string, channelPublisher: ChannelPublisher, webAp
 
     const photos = ctx.message?.photo;
     if (!photos || photos.length === 0) return;
+    const mediaGroupId = (ctx.message as any)?.media_group_id as string | undefined;
 
     ctx.session.telegramPhotoIds = ctx.session.telegramPhotoIds || [];
     ctx.session.images = ctx.session.images || [];
 
-    if (ctx.session.telegramPhotoIds.length >= 7) {
-      const finishKb = new Keyboard()
-        .text(`✅ Rasmlar yetarli (7 ta yuklandi) -> Davom etish`)
-        .resized();
-      await ctx.reply("⚠️ Koʻpi bilan 7 ta rasm yuklash mumkin. Davom etish uchun pastdagi tugmani bosing:", {
-        reply_markup: finishKb
-      });
+    if (ctx.session.telegramPhotoIds.length >= MAX_AD_PHOTOS) {
+      if (shouldSendPhotoLimitWarning(ctx.from?.id, mediaGroupId, 'upload_photos')) {
+        const finishKb = new Keyboard()
+          .text(`✅ Rasmlar yetarli (${MAX_AD_PHOTOS} ta yuklandi) -> Davom etish`)
+          .resized();
+        await ctx.reply(
+          `⚠️ <b>7 tadan koʻp rasm yuklab boʻlmaydi!</b>\n\nDastlabki <b>${MAX_AD_PHOTOS} ta</b> rasmingiz saqlandi. Davom etish uchun pastdagi tugmani bosing:`,
+          { parse_mode: 'HTML', reply_markup: finishKb }
+        );
+      }
       return;
     }
 
@@ -2592,15 +2646,30 @@ export function initBot(token: string, channelPublisher: ChannelPublisher, webAp
       .text(`✅ Rasmlar yetarli (${currentCount} ta yuklandi) -> Davom etish`)
       .resized();
 
-    await ctx.reply(`📸 <b>Rasm qabul qilindi (${currentCount}/7 ta).</b>\nSiz yana rasm yuborishingiz yoki pastdagi tugmani bosib davom etishingiz mumkin:`, {
+    await ctx.reply(`📸 <b>Rasm qabul qilindi (${currentCount}/${MAX_AD_PHOTOS} ta).</b>\nSiz yana rasm yuborishingiz yoki pastdagi tugmani bosib davom etishingiz mumkin:`, {
       parse_mode: 'HTML',
       reply_markup: finishKb
     });
   });
 
+  async function enforceMinPhotosBeforeProceeding(ctx: MyContext): Promise<boolean> {
+    const isJobs = ctx.session.categoryId === 'jobs';
+    const photoCount = ctx.session.telegramPhotoIds?.length || 0;
+    if (!isJobs && photoCount < 1) {
+      await ctx.reply(
+        `❌ <b>Ushbu boʻlimda kamida 1 ta rasm yuklash majburiy!</b>\n\n` +
+        `Iltimos, davom etish uchun mahsulotingizning fotosuratini yuboring (1 tadan ${MAX_AD_PHOTOS} tagacha).`,
+        { parse_mode: 'HTML' }
+      );
+      return false;
+    }
+    return true;
+  }
+
   // Skip or Finish photos
   bot.hears(['⏭ Rasmsiz davom etish', /^✅ Rasmlar yetarli/], async (ctx) => {
     if (ctx.session.step === 'upload_photos') {
+      if (!(await enforceMinPhotosBeforeProceeding(ctx))) return;
       await proceedToContacts(ctx);
     }
   });
@@ -2608,6 +2677,7 @@ export function initBot(token: string, channelPublisher: ChannelPublisher, webAp
   bot.callbackQuery('skip_photos', async (ctx) => {
     await ctx.answerCallbackQuery();
     if (ctx.session.step === 'upload_photos') {
+      if (!(await enforceMinPhotosBeforeProceeding(ctx))) return;
       await proceedToContacts(ctx);
     }
   });
@@ -2615,6 +2685,7 @@ export function initBot(token: string, channelPublisher: ChannelPublisher, webAp
   bot.callbackQuery('finish_photos', async (ctx) => {
     await ctx.answerCallbackQuery();
     if (ctx.session.step === 'upload_photos') {
+      if (!(await enforceMinPhotosBeforeProceeding(ctx))) return;
       await proceedToContacts(ctx);
     }
   });
@@ -3135,6 +3206,15 @@ export function initBot(token: string, channelPublisher: ChannelPublisher, webAp
       return;
     }
 
+    if (step === 'upload_photos') {
+      if (!(await enforceMinPhotosBeforeProceeding(ctx))) return;
+      await ctx.reply(
+        `📸 Yana rasm yuborishingiz yoki pastdagi <b>«✅ Rasmlar yetarli»</b> tugmasini bosib davom etishingiz mumkin.`,
+        { parse_mode: 'HTML' }
+      );
+      return;
+    }
+
     if (step === 'enter_phone') {
       if (text.length < 7) {
         await ctx.reply("Iltimos, toʻgʻri telefon raqam kiriting (masalan: <code>+998901234567</code>):", { parse_mode: 'HTML' });
@@ -3202,16 +3282,25 @@ export function initBot(token: string, channelPublisher: ChannelPublisher, webAp
     const idx = parseInt(ctx.match[1]);
     ctx.session.region = UZBEK_REGIONS[idx] || 'Toshkent shahri';
     ctx.session.step = 'upload_photos';
+    ctx.session.images = [];
+    ctx.session.telegramPhotoIds = [];
 
-    const photoKb = new InlineKeyboard().text("⏭ Rasmsiz davom etish (Standart banner bilan)", 'skip_photos');
-
-    await ctx.reply(
-      `📸 <b>Endi mahsulotingizning fotosuratlarini yuboring:</b>\n\n` +
-      `• Rasmlar soni: <b>1 tadan 7 tagacha</b> yuborishingiz mumkin.\n` +
-      `• Rasmlar avtomatik siqiladi va xotirani tejaydi.\n` +
-      `• Agar hozir rasm boʻlmasa, quyidagi tugmani bosing (standart toifa banneri qoʻyiladi):`,
-      { parse_mode: 'HTML', reply_markup: photoKb }
-    );
+    if (ctx.session.categoryId === 'jobs') {
+      const photoKb = new InlineKeyboard().text("⏭ Rasmsiz davom etish", 'skip_photos');
+      await ctx.reply(
+        `📸 <b>Endi eʼlon uchun rasm yuborishingiz mumkin (ixtiyoriy):</b>\n\n` +
+        `• Rasmlar soni: koʻpi bilan <b>${MAX_AD_PHOTOS} ta</b>.\n` +
+        `• Agar hozir rasm boʻlmasa, quyidagi tugmani bosing:`,
+        { parse_mode: 'HTML', reply_markup: photoKb }
+      );
+    } else {
+      await ctx.reply(
+        `📸 <b>Endi mahsulotingizning fotosuratlarini yuboring (MAJBURIY):</b>\n\n` +
+        `• Kamida <b>1 ta</b>, koʻpi bilan <b>${MAX_AD_PHOTOS} ta</b> rasm yuklash mumkin.\n` +
+        `• <b>7 tadan koʻp</b> rasm yuklab boʻlmaydi — hoziroq mahsulot rasmini yuboring:`,
+        { parse_mode: 'HTML' }
+      );
+    }
   });
 
   // Preview before publish
@@ -3257,9 +3346,9 @@ export function initBot(token: string, channelPublisher: ChannelPublisher, webAp
     const category = db.getCategoryById(ctx.session.categoryId || '') || CATEGORIES.find(c => c.id === ctx.session.categoryId);
     const defaultBanner = category?.defaultBanner || 'https://images.unsplash.com/photo-1526170375885-4d8ecf77b99f?w=1000&q=80';
 
-    const finalImages = (ctx.session.images && ctx.session.images.length > 0)
-      ? ctx.session.images
-      : [defaultBanner];
+    const limitedImages = (ctx.session.images || []).slice(0, MAX_AD_PHOTOS);
+    const limitedTgPhotos = (ctx.session.telegramPhotoIds || []).slice(0, MAX_AD_PHOTOS);
+    const finalImages = limitedImages.length > 0 ? limitedImages : [defaultBanner];
 
     const userId = ctx.from?.id;
 
@@ -3273,7 +3362,7 @@ export function initBot(token: string, channelPublisher: ChannelPublisher, webAp
       description: ctx.session.description || '',
       attributes: ctx.session.attributes || {},
       images: finalImages,
-      telegramPhotoIds: ctx.session.telegramPhotoIds || [],
+      telegramPhotoIds: limitedTgPhotos,
       phone: ctx.session.phone || '',
       telegram: ctx.session.telegram || '',
       region: ctx.session.region || 'Toshkent',
@@ -3553,9 +3642,9 @@ export function initBot(token: string, channelPublisher: ChannelPublisher, webAp
       const category = db.getCategoryById(ctx.session.categoryId || '') || CATEGORIES.find(c => c.id === ctx.session.categoryId);
       const defaultBanner = category?.defaultBanner || 'https://images.unsplash.com/photo-1526170375885-4d8ecf77b99f?w=1000&q=80';
 
-      const finalImages = (ctx.session.images && ctx.session.images.length > 0)
-        ? ctx.session.images
-        : [defaultBanner];
+      const limitedImages = (ctx.session.images || []).slice(0, MAX_AD_PHOTOS);
+      const limitedTgPhotos = (ctx.session.telegramPhotoIds || []).slice(0, MAX_AD_PHOTOS);
+      const finalImages = limitedImages.length > 0 ? limitedImages : [defaultBanner];
 
       const userId = ctx.from?.id;
 
@@ -3569,7 +3658,7 @@ export function initBot(token: string, channelPublisher: ChannelPublisher, webAp
         description: ctx.session.description || '',
         attributes: ctx.session.attributes || {},
         images: finalImages,
-        telegramPhotoIds: ctx.session.telegramPhotoIds || [],
+        telegramPhotoIds: limitedTgPhotos,
         phone: ctx.session.phone || '',
         telegram: ctx.session.telegram || '',
         region: ctx.session.region || 'Toshkent',

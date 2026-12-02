@@ -142,19 +142,27 @@ app.post('/api/ads', async (req, res) => {
   try {
     const input = req.body;
 
-    // Validation
-    if (!input.images || input.images.length < 3) {
+    // Photo validation: max 7 photos everywhere; min 1 required everywhere except 'jobs'
+    const isJobs = input.categoryId === 'jobs';
+    const rawImages = Array.isArray(input.images) ? input.images : [];
+    if (!isJobs && rawImages.length < 1) {
       return res.status(400).json({
         success: false,
-        error: "E'lon yaratish uchun kamida 3 ta rasm yuklash shart!"
+        error: "Ushbu boʻlimda kamida 1 ta rasm yuklash majburiy!"
       });
     }
 
-    if (input.images.length > 7) {
+    if (rawImages.length > 7) {
       return res.status(400).json({
         success: false,
-        error: "Ko'pi bilan 7 ta rasm yuklash mumkin!"
+        error: "7 tadan koʻp rasm yuklab boʻlmaydi!"
       });
+    }
+
+    let finalImages = rawImages;
+    if (isJobs && finalImages.length === 0) {
+      const jobsCat = db.getCategoryById('jobs') || CATEGORIES.find(c => c.id === 'jobs');
+      finalImages = [jobsCat?.defaultBanner || 'https://images.unsplash.com/photo-1526170375885-4d8ecf77b99f?w=1000&q=80'];
     }
 
     if (!input.phone || !input.telegram) {
@@ -166,6 +174,7 @@ app.post('/api/ads', async (req, res) => {
 
     const createdAd = db.createAd({
       ...input,
+      images: finalImages,
       source: input.source || 'web'
     });
 
@@ -189,6 +198,9 @@ app.post('/api/ads', async (req, res) => {
 // 4.1 Update Ad (Web & API)
 app.put('/api/ads/:id', async (req, res) => {
   try {
+    if (Array.isArray(req.body?.images) && req.body.images.length > 7) {
+      return res.status(400).json({ success: false, error: "7 tadan koʻp rasm yuklab boʻlmaydi!" });
+    }
     const updated = db.updateAd(req.params.id, req.body);
     if (!updated) {
       return res.status(404).json({ success: false, error: "E'lon topilmadi" });
