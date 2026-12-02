@@ -271,7 +271,7 @@ export const App: React.FC = () => {
             {!loading && ads.length > 3 && (
               <ProductSlider
                 title="Sizga yoqishi mumkin"
-                subtitle="«Sot va Top» tavsiya etgan eng sara eʼlonlar"
+                subtitle="«Sot va Top» ga joylangan eng yangi eʼlonlar"
                 ads={ads.slice(0, 8)}
                 onSelectAd={handleOpenAdDetail}
                 gradient="svt"

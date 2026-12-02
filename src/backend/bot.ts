@@ -39,6 +39,7 @@ interface SessionData {
   paymentAdId?: string;
   editAdId?: string;
   editDraft?: Partial<Ad>;
+  broadcastDraft?: { fromChatId: number; messageId: number };
 }
 
 const ADMIN_PAYMENT_CHANNEL_ID = process.env.TELEGRAM_PAYMENT_CHANNEL_ID || '-1004305708892';
@@ -79,6 +80,9 @@ export function initBot(token: string, channelPublisher: ChannelPublisher, webAp
     try {
       await prev;
       await next();
+      if (ctx.from && !ctx.from.is_bot) {
+        db.touchUser(ctx.from.id, ctx.from.username, ctx.from.first_name);
+      }
     } finally {
       release();
       if (userUpdateQueues.get(uid) === queued) {
@@ -153,6 +157,7 @@ export function initBot(token: string, channelPublisher: ChannelPublisher, webAp
     ctx.session.paymentAdId = undefined;
     ctx.session.editAdId = undefined;
     ctx.session.editDraft = undefined;
+    ctx.session.broadcastDraft = undefined;
     ctx.session.attributes = {};
     ctx.session.images = [];
     ctx.session.telegramPhotoIds = [];
@@ -260,6 +265,50 @@ export function initBot(token: string, channelPublisher: ChannelPublisher, webAp
     const cbData = ctx.callbackQuery?.data;
     if (cbData && (cbData.startsWith('admin_') || cbData.startsWith('rej_'))) {
       if (!(await requireAdmin(ctx))) return;
+    }
+    await next();
+  });
+
+  // Capture any broadcast message (text, photo, video, forward, etc.) while admin is in broadcast input state
+  bot.use(async (ctx, next) => {
+    if (
+      ctx.message &&
+      ctx.chat &&
+      ctx.session.adminAction === 'wait_broadcast_content' &&
+      isAdminUser(ctx.from?.id)
+    ) {
+      const msgText = ctx.message.text?.trim();
+      if (msgText === '/start' || msgText === '/admin') {
+        await next();
+        return;
+      }
+
+      ctx.session.broadcastDraft = {
+        fromChatId: ctx.chat.id,
+        messageId: ctx.message.message_id
+      };
+      ctx.session.adminAction = 'confirm_broadcast';
+
+      const stats = db.getBotUserStats();
+      try {
+        await ctx.api.copyMessage(ctx.chat.id, ctx.chat.id, ctx.message.message_id);
+      } catch (e: any) {
+        console.warn('[Broadcast Preview]', e?.message || e);
+      }
+
+      const kb = new InlineKeyboard()
+        .text(`✅ Ha, hammaga yuborish (${stats.reachableUsers} ta)`, 'admin_broadcast_send').row()
+        .text('✏️ Boshqa xabar kiritish', 'admin_broadcast_prompt').row()
+        .text('❌ Bekor qilish', 'admin_back');
+
+      await ctx.reply(
+        `📣 <b>XABAR TAYYOR! HAMMAGA YUBORILISINMI?</b>\n\n` +
+        `• Qabul qiluvchi faol foydalanuvchilar: <b>${stats.reachableUsers} ta</b>\n` +
+        `• Jami bazadagilar: <b>${stats.totalUsers} ta</b>\n\n` +
+        `<i>Yuqoridagi koʻrinish barcha faol bot foydalanuvchilariga yuboriladi.</i>`,
+        { parse_mode: 'HTML', reply_markup: kb }
+      );
+      return;
     }
     await next();
   });
@@ -424,8 +473,11 @@ export function initBot(token: string, channelPublisher: ChannelPublisher, webAp
     const channelOn = settings.channelEnabled !== false;
     const chanCount = settings.requiredChannels.length;
     const catCount = db.getCategories().length;
+    const stats = db.getBotUserStats();
 
     let text = `👑 <b>«Sot va Top» ADMIN PANELI</b>\n\n`;
+    text += `👥 <b>Bot foydalanuvchilari:</b> <b>${stats.totalUsers} ta</b> (Faol: <b>${stats.reachableUsers} ta</b> | 24s: <b>${stats.activeLast24h} ta</b>)\n`;
+    text += `📦 <b>Eʼlonlar:</b> <b>${stats.totalAds} ta faol</b> (Koʻrishlar: <b>${stats.totalViews}</b>)\n\n`;
     text += `⚙️ <b>Hozirgi sozlamalar:</b>\n`;
     text += `• Rejim: <b>${describeActiveMode(adPrice, reqRefs, channelOn, chanCount)}</b>\n`;
     text += `• Majburiy kanal: <b>${channelOn ? '✅ Yoniq' : '❌ Oʻchiq'}</b> (${chanCount} ta kanal)\n`;
@@ -435,6 +487,8 @@ export function initBot(token: string, channelPublisher: ChannelPublisher, webAp
     text += `• Kategoriyalar soni: <b>${catCount} ta</b>\n`;
 
     const kb = new InlineKeyboard()
+      .text(`📊 Statistika (${stats.totalUsers})`, 'admin_stats')
+      .text(`📣 Xabar yuborish`, 'admin_broadcast_prompt').row()
       .text(`⚙️ Rejimlar`, 'admin_modes').row()
       .text(`💳 Karta sozlamalari`, 'admin_payment_settings').row()
       .text(`🗂 Kategoriyalar boshqaruvi (${catCount})`, 'admin_manage_categories').row()
@@ -499,6 +553,149 @@ export function initBot(token: string, channelPublisher: ChannelPublisher, webAp
 
     await ctx.reply(text, { parse_mode: 'HTML', reply_markup: kb });
   }
+
+  async function showStatsMenu(ctx: MyContext) {
+    const s = db.getBotUserStats();
+    const text =
+      `📊 <b>«Sot va Top» STATISTIKASI</b>\n\n` +
+      `👥 <b>Bot foydalanuvchilari:</b>\n` +
+      `• Jami foydalanuvchilar: <b>${s.totalUsers} ta</b>\n` +
+      `• Faol (xabar yetib boradigan): <b>${s.reachableUsers} ta</b>\n` +
+      `• Oxirgi 24 soatda faol: <b>${s.activeLast24h} ta</b>\n` +
+      `• Oxirgi 7 kunda faol: <b>${s.activeLast7d} ta</b>\n` +
+      `• Bugun qoʻshilganlar: <b>${s.todayNewUsers} ta</b>\n` +
+      `• Botni bloklaganlar: <b>${s.blockedUsers} ta</b>\n` +
+      `• Eʼlon joylagan sotuvchilar: <b>${s.totalSellers} ta</b>\n\n` +
+      `📦 <b>Eʼlonlar va koʻrishlar:</b>\n` +
+      `• Faol eʼlonlar: <b>${s.totalAds} ta</b>\n` +
+      `• Kutilayotgan eʼlonlar: <b>${s.pendingAds} ta</b>\n` +
+      `• Sotilgan eʼlonlar: <b>${s.soldAds} ta</b>\n` +
+      `• Jami koʻrishlar: <b>${s.totalViews}</b>\n` +
+      `• Toifalar soni: <b>${s.categoriesCount} ta</b>\n\n` +
+      `<i>Izoh: Har safar botga kirgan yoki tugma bosgan foydalanuvchi avtomatik hisobga olinadi.</i>`;
+
+    const kb = new InlineKeyboard()
+      .text('🔄 Yangilash', 'admin_stats')
+      .text('📣 Xabar yuborish', 'admin_broadcast_prompt').row()
+      .text('⬅️ Bosh admin panel', 'admin_back');
+
+    await ctx.reply(text, { parse_mode: 'HTML', reply_markup: kb });
+  }
+
+  bot.callbackQuery('admin_stats', async (ctx) => {
+    await ctx.answerCallbackQuery();
+    await showStatsMenu(ctx);
+  });
+
+  let isBroadcastRunning = false;
+
+  bot.callbackQuery('admin_broadcast_prompt', async (ctx) => {
+    await ctx.answerCallbackQuery();
+    if (isBroadcastRunning) {
+      await ctx.reply("⏳ Hozir avvalgi ommaviy xabar yuborilmoqda. Tugashini kuting.");
+      return;
+    }
+    const stats = db.getBotUserStats();
+    ctx.session.broadcastDraft = undefined;
+    ctx.session.adminAction = 'wait_broadcast_content';
+
+    const kb = new InlineKeyboard().text('⬅️ Bekor qilish', 'admin_back');
+    await ctx.reply(
+      `📣 <b>FOYDALANUVCHILARGA XABAR YUBORISH</b>\n\n` +
+      `Hozirgi faol (xabar yetib boradigan) foydalanuvchilar: <b>${stats.reachableUsers} ta</b> (jami ${stats.totalUsers} ta)\n\n` +
+      `Yubormoqchi boʻlgan xabaringizni shu yerga tashlang:\n` +
+      `<i>(Matn, rasm+matn, video yoki tayyor post yuborishingiz mumkin)</i>`,
+      { parse_mode: 'HTML', reply_markup: kb }
+    );
+  });
+
+  bot.callbackQuery('admin_broadcast_send', async (ctx) => {
+    if (isBroadcastRunning) {
+      await ctx.answerCallbackQuery({ text: "⏳ Xabar yuborilmoqda...", show_alert: true });
+      return;
+    }
+    const draft = ctx.session.broadcastDraft;
+    if (!draft) {
+      await ctx.answerCallbackQuery({ text: "⚠️ Yuboriladigan xabar topilmadi." });
+      await showAdminMenu(ctx);
+      return;
+    }
+
+    ctx.session.broadcastDraft = undefined;
+    ctx.session.adminAction = undefined;
+    isBroadcastRunning = true;
+    await ctx.answerCallbackQuery({ text: "🚀 Xabar yuborish boshlandi!" });
+
+    try {
+      const targets = db.getAllUsers().filter(u => !u.isBlocked);
+      if (targets.length === 0) {
+        await ctx.reply("⚠️ Hozircha bazada xabar yuborish uchun faol foydalanuvchi topilmadi.");
+        return;
+      }
+
+      await ctx.reply(
+        `🚀 <b>Xabar yuborish boshlandi...</b>\nJami qabul qiluvchilar: <b>${targets.length} ta</b>`,
+        { parse_mode: 'HTML' }
+      );
+
+      let sentCount = 0;
+      let blockedCount = 0;
+      let failedCount = 0;
+      const throttleMs = token.includes('FAKE') ? 0 : 35;
+
+      for (const user of targets) {
+        try {
+          await ctx.api.copyMessage(user.userId, draft.fromChatId, draft.messageId);
+          sentCount++;
+        } catch (err: any) {
+          const msg = String(err?.description || err?.message || '').toLowerCase();
+          const retryAfter = err?.parameters?.retry_after;
+          if (err?.error_code === 429 && retryAfter) {
+            await new Promise(resolve => setTimeout(resolve, (Number(retryAfter) + 1) * 1000));
+            try {
+              await ctx.api.copyMessage(user.userId, draft.fromChatId, draft.messageId);
+              sentCount++;
+            } catch (retryErr: any) {
+              const rMsg = String(retryErr?.description || retryErr?.message || '').toLowerCase();
+              if (rMsg.includes('blocked') || rMsg.includes('deactivated') || rMsg.includes('chat not found') || retryErr?.error_code === 403) {
+                db.markUserBlocked(user.userId, true);
+                blockedCount++;
+              } else {
+                failedCount++;
+              }
+            }
+          } else if (
+            err?.error_code === 403 ||
+            msg.includes('blocked') ||
+            msg.includes('deactivated') ||
+            msg.includes('chat not found')
+          ) {
+            db.markUserBlocked(user.userId, true);
+            blockedCount++;
+          } else {
+            failedCount++;
+          }
+        }
+        if (throttleMs > 0) {
+          await new Promise(resolve => setTimeout(resolve, throttleMs));
+        }
+      }
+
+      const kb = new InlineKeyboard()
+        .text('📊 Statistika', 'admin_stats')
+        .text('⬅️ Bosh admin panel', 'admin_back');
+
+      await ctx.reply(
+        `✅ <b>XABAR YUBORISH YAKUNLANDI!</b>\n\n` +
+        `• 📨 Muvaffaqiyatli yuborildi: <b>${sentCount} ta</b>\n` +
+        `• 🚫 Botni bloklagan/oʻchirilgan: <b>${blockedCount} ta</b>\n` +
+        `• ❌ Yetib bormadi (boshqa xatolik): <b>${failedCount} ta</b>`,
+        { parse_mode: 'HTML', reply_markup: kb }
+      );
+    } finally {
+      isBroadcastRunning = false;
+    }
+  });
 
   // Admin Card Settings Sub-menu
   bot.callbackQuery('admin_payment_settings', async (ctx) => {

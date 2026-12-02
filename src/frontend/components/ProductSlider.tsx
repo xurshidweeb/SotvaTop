@@ -12,7 +12,7 @@ interface ProductSliderProps {
 
 export const ProductSlider: React.FC<ProductSliderProps> = ({
   title = "Sizga yoqishi mumkin",
-  subtitle = "«Sot va Top» tavsiya etgan eng sara eʼlonlar",
+  subtitle = "«Sot va Top» ga joylangan eng yangi eʼlonlar",
   ads,
   onSelectAd,
   gradient = 'svt'
@@ -85,7 +85,7 @@ export const ProductSlider: React.FC<ProductSliderProps> = ({
         className="flex gap-2.5 sm:gap-3.5 overflow-x-auto pb-1 scrollbar-none snap-x snap-mandatory scroll-smooth relative z-10 -mx-1 px-1"
         style={{ WebkitOverflowScrolling: 'touch' }}
       >
-        {ads.map((ad, idx) => {
+        {ads.map((ad) => {
           const mainImg = ad.images && ad.images.length > 0 ? ad.images[0] : '/placeholder.jpg';
           const currencySign = ad.currency === 'USD' ? '$' : "so'm";
           const formattedPrice = Number(ad.price).toLocaleString('uz-UZ');
@@ -109,15 +109,9 @@ export const ProductSlider: React.FC<ProductSliderProps> = ({
 
                 {/* Badge top-left */}
                 <div className="absolute top-2 left-2">
-                  {idx % 2 === 0 ? (
-                    <span className="bg-gradient-to-r from-amber-500 to-orange-500 text-white text-[9px] font-black px-1.5 py-0.5 rounded-md shadow-sm uppercase">
-                      AKSIYA
-                    </span>
-                  ) : (
-                    <span className="bg-gradient-to-r from-teal-600 to-emerald-600 text-white text-[9px] font-black px-1.5 py-0.5 rounded-md shadow-sm uppercase">
-                      TAVSIYA
-                    </span>
-                  )}
+                  <span className="bg-gradient-to-r from-teal-600 to-emerald-600 text-white text-[9px] font-black px-1.5 py-0.5 rounded-md shadow-sm uppercase">
+                    YANGI
+                  </span>
                 </div>
 
                 {/* Views */}

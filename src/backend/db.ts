@@ -340,6 +340,45 @@ class Database {
     this.loadUsers();
     this.loadCategories();
     this.runOneTimeMigrations();
+    this.backfillKnownUsersFromRecords();
+  }
+
+  private backfillKnownUsersFromRecords() {
+    let added = 0;
+    const ensureUser = (uid?: number, ts?: string) => {
+      if (!uid || !Number.isFinite(uid) || uid <= 0) return;
+      const key = String(uid);
+      if (!this.users[key]) {
+        const joinedAt = ts || new Date().toISOString();
+        this.users[key] = {
+          userId: uid,
+          joinedAt,
+          lastActiveAt: joinedAt,
+          referrals: [],
+          adsPublishedCount: 0,
+          referralsUsedForAds: 0
+        };
+        added++;
+      }
+    };
+
+    for (const ad of this.ads) {
+      if (ad.creatorUserId) {
+        ensureUser(Number(ad.creatorUserId), ad.createdAt);
+      }
+    }
+    for (const uidStr of Object.keys(this.joinRequests)) {
+      ensureUser(parseInt(uidStr, 10));
+    }
+    for (const u of Object.values(this.users)) {
+      if (u.referredBy) ensureUser(u.referredBy, u.joinedAt);
+      for (const refId of u.referrals || []) ensureUser(refId, u.joinedAt);
+    }
+
+    if (added > 0) {
+      this.saveUsers();
+      console.log(`[Database] Mavjud e'lon va so'rovlardan ${added} ta foydalanuvchi bazaga tiklandi.`);
+    }
   }
 
   private runOneTimeMigrations() {
@@ -525,12 +564,14 @@ class Database {
 
   public getUser(userId: number, username?: string, firstName?: string): UserProfile {
     const key = String(userId);
+    const nowIso = new Date().toISOString();
     if (!this.users[key]) {
       this.users[key] = {
         userId,
         username,
         firstName,
-        joinedAt: new Date().toISOString(),
+        joinedAt: nowIso,
+        lastActiveAt: nowIso,
         referrals: [],
         adsPublishedCount: 0,
         referralsUsedForAds: 0
@@ -541,6 +582,115 @@ class Database {
       if (firstName) this.users[key].firstName = firstName;
     }
     return this.users[key];
+  }
+
+  public touchUser(userId: number, username?: string, firstName?: string): UserProfile {
+    const key = String(userId);
+    const now = Date.now();
+    const nowIso = new Date(now).toISOString();
+    const existing = this.users[key];
+    if (!existing) {
+      this.users[key] = {
+        userId,
+        username,
+        firstName,
+        joinedAt: nowIso,
+        lastActiveAt: nowIso,
+        isBlocked: false,
+        referrals: [],
+        adsPublishedCount: 0,
+        referralsUsedForAds: 0
+      };
+      this.saveUsers();
+      return this.users[key];
+    }
+
+    let shouldSave = false;
+    if (username && existing.username !== username) {
+      existing.username = username;
+      shouldSave = true;
+    }
+    if (firstName && existing.firstName !== firstName) {
+      existing.firstName = firstName;
+      shouldSave = true;
+    }
+    if (existing.isBlocked) {
+      existing.isBlocked = false;
+      shouldSave = true;
+    }
+    const prevTs = existing.lastActiveAt ? Date.parse(existing.lastActiveAt) : 0;
+    if (!prevTs || now - prevTs > 60_000) {
+      existing.lastActiveAt = nowIso;
+      shouldSave = true;
+    }
+    if (shouldSave) {
+      this.saveUsers();
+    }
+    return existing;
+  }
+
+  public markUserBlocked(userId: number, blocked = true) {
+    const key = String(userId);
+    if (this.users[key] && this.users[key].isBlocked !== blocked) {
+      this.users[key].isBlocked = blocked;
+      this.saveUsers();
+    }
+  }
+
+  public getAllUsers(): UserProfile[] {
+    return Object.values(this.users);
+  }
+
+  public getBotUserStats() {
+    const users = Object.values(this.users);
+    const now = Date.now();
+    const dayMs = 24 * 60 * 60 * 1000;
+    const weekMs = 7 * dayMs;
+
+    const totalUsers = users.length;
+    const blockedUsers = users.filter(u => u.isBlocked).length;
+    const reachableUsers = totalUsers - blockedUsers;
+    const activeLast24h = users.filter(u => {
+      if (u.isBlocked) return false;
+      const ts = Date.parse(u.lastActiveAt || u.joinedAt || '');
+      return !isNaN(ts) && now - ts <= dayMs;
+    }).length;
+    const activeLast7d = users.filter(u => {
+      if (u.isBlocked) return false;
+      const ts = Date.parse(u.lastActiveAt || u.joinedAt || '');
+      return !isNaN(ts) && now - ts <= weekMs;
+    }).length;
+    const todayNewUsers = users.filter(u => {
+      const ts = Date.parse(u.joinedAt || '');
+      return !isNaN(ts) && now - ts <= dayMs;
+    }).length;
+
+    const sellerIds = new Set<number>();
+    for (const u of users) {
+      if ((u.adsPublishedCount || 0) > 0) sellerIds.add(u.userId);
+    }
+    for (const ad of this.ads) {
+      if (ad.creatorUserId) sellerIds.add(Number(ad.creatorUserId));
+    }
+
+    const activeAds = this.ads.filter(a => a.status === 'active' || !a.status);
+    const pendingAds = this.ads.filter(a => a.status === 'pending');
+    const soldAds = this.ads.filter(a => a.status === 'sold');
+
+    return {
+      totalUsers,
+      reachableUsers,
+      blockedUsers,
+      activeLast24h,
+      activeLast7d,
+      todayNewUsers,
+      totalSellers: sellerIds.size,
+      totalAds: activeAds.length,
+      pendingAds: pendingAds.length,
+      soldAds: soldAds.length,
+      totalViews: activeAds.reduce((acc, a) => acc + (a.views || 0), 0),
+      categoriesCount: this.categories.length
+    };
   }
 
   public registerUser(userId: number, username?: string, firstName?: string, referrerId?: number): {
@@ -972,10 +1122,13 @@ class Database {
 
   public getStats() {
     const activeAds = this.ads.filter(a => a.status === 'active' || !a.status);
+    const botStats = this.getBotUserStats();
     return {
       totalAds: activeAds.length,
       categoriesCount: this.categories.length,
-      totalViews: activeAds.reduce((acc, a) => acc + (a.views || 0), 0)
+      totalViews: activeAds.reduce((acc, a) => acc + (a.views || 0), 0),
+      totalUsers: botStats.totalUsers,
+      activeUsers: botStats.reachableUsers
     };
   }
 }

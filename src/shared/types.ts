@@ -78,6 +78,8 @@ export interface UserProfile {
   username?: string;
   firstName?: string;
   joinedAt: string;
+  lastActiveAt?: string;
+  isBlocked?: boolean;
   referredBy?: number;
   referrals: number[];
   adsPublishedCount: number;
