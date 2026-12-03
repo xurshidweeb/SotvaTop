@@ -1,6 +1,7 @@
 import { Bot, InlineKeyboard } from 'grammy';
 import { Ad } from '../shared/types';
 import { CATEGORIES } from '../shared/categories';
+import { stripProhibitedLinks } from '../shared/linkFilter';
 import { db } from './db';
 
 export class ChannelPublisher {
@@ -30,10 +31,13 @@ export class ChannelPublisher {
     const negotiable = ad.isNegotiable ? " (Kelishiladi)" : "";
     const hashtags = buildProductHashtags(ad);
 
+    const cleanTitle = stripProhibitedLinks(ad.title) || ad.title;
+    const cleanDesc = ad.description ? stripProhibitedLinks(ad.description) : '';
+
     let lines = [
       `🛍 <b>${hashtags}</b>`,
       ``,
-      `✨ <b>${escapeHtml(ad.title)}</b>`,
+      `✨ <b>${escapeHtml(cleanTitle)}</b>`,
       ``,
       `💰 <b>Narxi:</b> ${formattedPrice} ${currencySign}${negotiable}`,
       `📍 <b>Hudud:</b> ${escapeHtml(ad.region)}`,
@@ -44,14 +48,17 @@ export class ChannelPublisher {
     if (ad.attributes) {
       for (const [key, value] of Object.entries(ad.attributes)) {
         if (value) {
-          lines.push(`• <b>${escapeHtml(formatKeyLabel(key, ad.categoryId))}:</b> ${escapeHtml(String(value))}`);
+          const cleanVal = stripProhibitedLinks(String(value));
+          if (cleanVal) {
+            lines.push(`• <b>${escapeHtml(formatKeyLabel(key, ad.categoryId))}:</b> ${escapeHtml(cleanVal)}`);
+          }
         }
       }
     }
 
-    if (ad.description && ad.description.trim()) {
+    if (cleanDesc && cleanDesc.trim()) {
       lines.push(``);
-      lines.push(`📝 <b>Tavsif:</b>\n${escapeHtml(ad.description)}`);
+      lines.push(`📝 <b>Tavsif:</b>\n${escapeHtml(cleanDesc)}`);
     }
 
     lines.push(``);

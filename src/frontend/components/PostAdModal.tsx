@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { X, Camera, Plus, Trash2, Send, Phone, CheckCircle, AlertCircle, Sparkles } from 'lucide-react';
 import { CATEGORIES, UZBEK_REGIONS } from '../../shared/categories';
 import { CreateAdInput, Category } from '../../shared/types';
+import { findAdLinkViolation, isProhibitedTelegramHandle, PROHIBITED_LINK_ERROR_UZ } from '../../shared/linkFilter';
 
 interface PostAdModalProps {
   isOpen: boolean;
@@ -117,6 +118,11 @@ export const PostAdModal: React.FC<PostAdModalProps> = ({
 
     if (!telegram.trim()) {
       setError("Telegram foydalanuvchi nomi (@profil) kiritilishi majburiy!");
+      return;
+    }
+
+    if (findAdLinkViolation({ title, description, attributes }) || isProhibitedTelegramHandle(telegram)) {
+      setError(`🚫 ${PROHIBITED_LINK_ERROR_UZ}`);
       return;
     }
 

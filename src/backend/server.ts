@@ -6,6 +6,7 @@ import fs from 'fs';
 import multer from 'multer';
 import { db, DATA_DIR } from './db';
 import { CATEGORIES } from '../shared/categories';
+import { findAdLinkViolation, isProhibitedTelegramHandle, PROHIBITED_LINK_ERROR_UZ } from '../shared/linkFilter';
 import { ChannelPublisher } from './channelPublisher';
 import { initBot } from './bot';
 import { optimizeAndSaveImage } from './imageOptimizer';
@@ -171,6 +172,13 @@ app.post('/api/ads', async (req, res) => {
       });
     }
 
+    if (findAdLinkViolation(input) || isProhibitedTelegramHandle(String(input.telegram || ''))) {
+      return res.status(400).json({
+        success: false,
+        error: PROHIBITED_LINK_ERROR_UZ
+      });
+    }
+
     const createdAd = db.createAd({
       ...input,
       images: finalImages,
@@ -199,6 +207,9 @@ app.put('/api/ads/:id', async (req, res) => {
   try {
     if (Array.isArray(req.body?.images) && req.body.images.length > 7) {
       return res.status(400).json({ success: false, error: "7 tadan koʻp rasm yuklab boʻlmaydi!" });
+    }
+    if (findAdLinkViolation(req.body || {}) || isProhibitedTelegramHandle(String(req.body?.telegram || ''))) {
+      return res.status(400).json({ success: false, error: PROHIBITED_LINK_ERROR_UZ });
     }
     const updated = db.updateAd(req.params.id, req.body);
     if (!updated) {

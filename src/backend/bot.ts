@@ -3,6 +3,7 @@ import { CATEGORIES, UZBEK_REGIONS } from '../shared/categories';
 import { db } from './db';
 import { ChannelPublisher, formatKeyLabel, buildTelegramUrl } from './channelPublisher';
 import { Ad, RequiredChannel } from '../shared/types';
+import { containsProhibitedLinks, isProhibitedTelegramHandle, PROHIBITED_LINK_ERROR_UZ } from '../shared/linkFilter';
 
 interface SearchQueryState {
   categoryId?: string;
@@ -144,6 +145,19 @@ export function initBot(token: string, channelPublisher: ChannelPublisher, webAp
       await ctx.answerCallbackQuery({ text: "❌ Faqat admin uchun ruxsat berilgan!", show_alert: true });
     } else {
       await ctx.reply("❌ Kechirasiz, siz admin emassiz.");
+    }
+    return false;
+  }
+
+  async function rejectIfProhibitedLink(ctx: MyContext, text: string): Promise<boolean> {
+    const entities = ctx.message?.entities as Array<{ type?: string; url?: string }> | undefined;
+    if (containsProhibitedLinks(text, entities)) {
+      await ctx.reply(
+        `🚫 <b>${PROHIBITED_LINK_ERROR_UZ}</b>\n\n` +
+        `<i>Iltimos, havola (https://, t.me/...), sayt manzili va @kanal/@bot nomlarini qoʻshmasdan qaytadan yozib yuboring:</i>`,
+        { parse_mode: 'HTML' }
+      );
+      return true;
     }
     return false;
   }
@@ -2964,6 +2978,7 @@ export function initBot(token: string, channelPublisher: ChannelPublisher, webAp
     // Edit flow text inputs
     // ==========================================
     if (step === 'edit_title') {
+      if (await rejectIfProhibitedLink(ctx, text)) return;
       if (ctx.session.editDraft) {
         ctx.session.editDraft.title = text;
       }
@@ -2988,6 +3003,7 @@ export function initBot(token: string, channelPublisher: ChannelPublisher, webAp
     }
 
     if (step === 'edit_desc') {
+      if (await rejectIfProhibitedLink(ctx, text)) return;
       if (ctx.session.editDraft) {
         ctx.session.editDraft.description = text;
       }
@@ -3335,6 +3351,7 @@ export function initBot(token: string, channelPublisher: ChannelPublisher, webAp
           );
           return;
         }
+        if (await rejectIfProhibitedLink(ctx, text)) return;
         ctx.session.attributes[field.id] = text;
         ctx.session.currentFieldIndex = fieldIndex + 1;
         await askCategoryField(ctx, category, ctx.session.currentFieldIndex);
@@ -3343,6 +3360,7 @@ export function initBot(token: string, channelPublisher: ChannelPublisher, webAp
     }
 
     if (step === 'enter_title') {
+      if (await rejectIfProhibitedLink(ctx, text)) return;
       ctx.session.title = text;
       ctx.session.step = 'enter_price';
 
@@ -3379,6 +3397,7 @@ export function initBot(token: string, channelPublisher: ChannelPublisher, webAp
     }
 
     if (step === 'enter_description') {
+      if (await rejectIfProhibitedLink(ctx, text)) return;
       ctx.session.description = text;
       ctx.session.step = 'choose_region';
 
@@ -3421,6 +3440,13 @@ export function initBot(token: string, channelPublisher: ChannelPublisher, webAp
     }
 
     if (step === 'enter_telegram') {
+      if (isProhibitedTelegramHandle(text)) {
+        await ctx.reply(
+          "🚫 <b>Kanal yoki guruh havolasi emas, faqat shaxsiy Telegram username kiriting</b> (masalan: <code>sardor_uz</code>):",
+          { parse_mode: 'HTML' }
+        );
+        return;
+      }
       const clean = text.replace('@', '').replace(/\s+/g, '').trim();
       if (!clean || clean.length < 3) {
         await ctx.reply("Iltimos, probelsiz toʻgʻri Telegram username (masalan: <code>sardor_uz</code>) yoki telefon raqam kiriting:", { parse_mode: 'HTML' });
